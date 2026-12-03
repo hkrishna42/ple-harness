@@ -29,3 +29,8 @@ HANDOVER = docs/handover/$(or $(patsubst ws/%,%,$(filter ws/%,$(shell git branch
 handover:
 	cp docs/handover/TEMPLATE.md $(HANDOVER)
 	@echo "Now fill in $(HANDOVER) (skill ple-handover)."
+
+.PHONY: decisions-html
+# R35: the decision log as a page; the lead republishes it after every merge into main
+decisions-html:
+	$(UV) python -m scripts.decisions_html
