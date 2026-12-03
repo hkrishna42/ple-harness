@@ -9,6 +9,7 @@ import ast
 import hashlib
 import re
 import subprocess
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +24,7 @@ SHA = "a" * 40
 def good_row() -> dict[str, Any]:
     return {
         "run_id": "2026-12-10-baseline-a",
-        "date": "2026-12-10",
+        "date": "2026-12-01",
         "git_sha": SHA,
         "config": {},
         "model": "anthropic/claude-opus-5-5",
@@ -38,12 +39,12 @@ def good_row() -> dict[str, Any]:
         "cost_usd": 0.1,
         "wall_sec": 60.0,
         "note": "",
-        "evidence": {"path": "runs/r1/result.json", "sha256": "0" * 64},
+        "evidence": {"path": "runs/r1/grader/result.json", "sha256": "0" * 64},
     }
 
 
-def row_errors(row: dict[str, Any]) -> list[str]:
-    return ledger.row_errors(row, {"t1"}, lambda sha: sha == SHA)
+def row_errors(row: dict[str, Any], today: date | None = None) -> list[str]:
+    return ledger.row_errors(row, {"t1"}, lambda sha: sha == SHA, today or date(2026, 12, 3))
 
 
 def test_good_row_passes() -> None:
@@ -61,9 +62,13 @@ def test_good_row_passes() -> None:
         ({"score": 1.5}, "score"),
         ({"cost_usd": -1}, "cost_usd"),
         ({"date": "2026-02-30"}, "date"),
+        ({"date": "20261205"}, "date"),
+        ({"date": "2026-12-04"}, "future"),
         ({"input_tokens": True}, "input_tokens"),
         ({"evidence": {"path": "tests/fixtures/synthetic/x.json", "sha256": "0" * 64}}, "runs/"),
-        ({"evidence": {"path": "runs/r1/result.json", "sha256": "short"}}, "sha256"),
+        ({"evidence": {"path": "runs/r1/grader/result.json", "sha256": "short"}}, "sha256"),
+        ({"evidence": {"path": "runs/r1/result.json", "sha256": "0" * 64}}, "grader"),
+        ({"evidence": {"path": "runs/r1/grader/../../x.json", "sha256": "0" * 64}}, "grader"),
     ],
 )
 def test_planted_bad_rows_fail(change: dict[str, Any], needle: str) -> None:
@@ -71,7 +76,8 @@ def test_planted_bad_rows_fail(change: dict[str, Any], needle: str) -> None:
 
 
 def test_holdout_from_the_freeze_passes() -> None:
-    assert row_errors({**good_row(), "task_set": "holdout", "date": "2026-12-28"}) == []
+    row = {**good_row(), "task_set": "holdout", "date": "2026-12-28"}
+    assert row_errors(row, today=date(2026, 12, 29)) == []
 
 
 def test_duplicate_run_and_task_fails() -> None:
@@ -80,10 +86,10 @@ def test_duplicate_run_and_task_fails() -> None:
 
 
 def test_evidence_checksum(tmp_path: Path) -> None:
-    result = tmp_path / "runs" / "r1" / "result.json"
+    result = tmp_path / "runs" / "r1" / "grader" / "result.json"
     result.parent.mkdir(parents=True)
     result.write_text("{}")
-    row = {**good_row(), "evidence": {"path": "runs/r1/result.json", "sha256": ""}}
+    row = {**good_row(), "evidence": {"path": "runs/r1/grader/result.json", "sha256": ""}}
     row["evidence"]["sha256"] = hashlib.sha256(b"{}").hexdigest()
     assert ledger.evidence_errors([row], tmp_path) == []
     result.write_text('{"score": 1}')
@@ -137,7 +143,9 @@ def test_cited_commits_exist() -> None:
         f"{file.relative_to(ROOT)}: {sha}"
         for file in claim_files()
         for sha in sorted(cited_shas(file.read_text()))
-        if not KIT_SHA.group(1).startswith(sha) and not ledger.commit_exists(sha)
+        if not KIT_SHA.group(1).startswith(sha)
+        and not ledger.commit_exists(sha)
+        and not ledger.commit_exists(sha, ledger.kit_dir())
     ]
     assert missing == []
 
@@ -150,7 +158,8 @@ SENTENCE = re.compile(r"(?<=[.!?])\s+")
 
 
 def uncited_numbers(text: str, run_ids: set[str]) -> list[str]:
-    # ponytail: numbers written as words, and bare integers, are not caught.
+    # ponytail: numbers written as words, and bare integers, are not caught. Proves the run ID
+    # exists, not that the number came from that run; integrity item 5 recomputes one cited number.
     bad = []
     for sentence in SENTENCE.split(text):
         if NUMBER.search(sentence):
@@ -180,19 +189,7 @@ def test_writeup_numbers_cite_the_ledger() -> None:
 
 # --- R21: no dataset files in the public repository ----------------------------------------
 
-DATASET_EXT = {
-    ".ifc",
-    ".pdf",
-    ".dwg",
-    ".dxf",
-    ".xlsx",
-    ".xls",
-    ".docx",
-    ".pptx",
-    ".step",
-    ".stp",
-    ".rvt",
-}
+DATASET_EXT = set(".ifc .pdf .dwg .dxf .xlsx .xls .docx .pptx .step .stp .rvt".split())
 DATA_ALLOWED = ("artifacts/", "tests/fixtures/synthetic/")
 
 

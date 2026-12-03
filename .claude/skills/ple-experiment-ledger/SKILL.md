@@ -37,6 +37,8 @@ Append one JSON object per task run, one line each, to `docs/eval/ledger.jsonl`:
 | `cost_usd` | number | Model cost for the task |
 | `wall_sec` | number | Wall time |
 | `note` | string | Anything a reader needs, else empty |
-| `evidence` | object | `{"path": "runs/<run>/<kit result file>", "sha256": "<64 hex>"}`; `make verify-ledger` re-checks it (R36) |
+| `evidence` | object | `{"path": "runs/<run>/grader/<kit result file>", "sha256": "<64 hex>"}`; `make verify-ledger` re-checks it (R36) |
 
 No number appears in docs or the writeup unless a row holds it.
+
+Last step: run `make verify-ledger` and quote its output. (R36)

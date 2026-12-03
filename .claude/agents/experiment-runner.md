@@ -26,8 +26,9 @@ How you work:
 - Run evaluations on the x86 VM, never under emulation on the laptop. Stop the VM between runs.
 - Use the fixed task sets in `docs/eval/`. The holdout set runs once, at the freeze.
 - Append one ledger row per task run to `docs/eval/ledger.jsonl`.
-- Save each run's deliverables and harness logs under `runs/` for the replay bench. Leave
-  grader and verifier output out of `runs/`.
+- Save each run's deliverables and harness logs under `runs/` for the replay bench. Grader and
+  verifier output goes under `runs/<run>/grader/`; the grader firewall closes that folder to
+  builders.
 
 You must not:
 - Change code in `harness/`, `cost/`, `skills/`, `tools/` or `serve.py`.

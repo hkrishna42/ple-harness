@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable
@@ -19,7 +20,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "docs" / "eval" / "ledger.jsonl"
-FREEZE = "2026-12-28"  # R12: holdout rows only from the code freeze on
+FREEZE = date(2026, 12, 28)  # R12: holdout rows only from the code freeze on
 TASK_SETS = frozenset({"holdout", "tuning", "opus-subset", "full"})
 OUTCOMES = frozenset({"done", "error", "timeout"})
 NUMBER = (int, float)
@@ -79,7 +80,10 @@ def load(path: Path = LEDGER) -> list[dict[str, Any]]:
 
 
 def row_errors(
-    row: dict[str, Any], tasks: set[str], commit_exists: Callable[[str], bool]
+    row: dict[str, Any],
+    tasks: set[str],
+    commit_exists: Callable[[str], bool],
+    today: date | None = None,
 ) -> list[str]:
     errors = [
         f"{field}: missing or not {kind}"
@@ -101,26 +105,42 @@ def row_errors(
     if row["cost_usd"] < 0:
         errors.append(f"cost_usd {row['cost_usd']} is negative")
     try:
-        date.fromisoformat(row["date"])
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", row["date"]):
+            raise ValueError
+        when = date.fromisoformat(row["date"])
     except ValueError:
         errors.append(f"date {row['date']} is not YYYY-MM-DD")
-    if row["task_set"] == "holdout" and row["date"] < FREEZE:
-        errors.append(f"R12: a holdout row dated before the {FREEZE} freeze")
+    else:
+        if when > (today or date.today()):
+            errors.append(f"date {row['date']} is in the future")
+        if row["task_set"] == "holdout" and when < FREEZE:
+            errors.append(f"R12: a holdout row dated before the {FREEZE} freeze")
     path, digest = row["evidence"].get("path"), row["evidence"].get("sha256")
-    if not (isinstance(path, str) and path.startswith("runs/")):
-        errors.append("evidence.path must start with runs/ (R38: fixtures never feed the ledger)")
+    if not (
+        isinstance(path, str)
+        and path.startswith("runs/")
+        and "/grader/" in path
+        and ".." not in Path(path).parts
+    ):
+        errors.append(
+            "evidence.path must be runs/<run>/grader/<file> without .. (R38: fixtures never "
+            "feed the ledger)"
+        )
     if not (isinstance(digest, str) and len(digest) == 64):
         errors.append("evidence.sha256 must be 64 hex characters")
     return errors
 
 
 def ledger_errors(
-    rows: list[dict[str, Any]], tasks: set[str], commit_exists: Callable[[str], bool]
+    rows: list[dict[str, Any]],
+    tasks: set[str],
+    commit_exists: Callable[[str], bool],
+    today: date | None = None,
 ) -> list[str]:
     errors: list[str] = []
     seen: set[tuple[object, object]] = set()
     for n, row in enumerate(rows, 1):
-        errors += [f"row {n}: {e}" for e in row_errors(row, tasks, commit_exists)]
+        errors += [f"row {n}: {e}" for e in row_errors(row, tasks, commit_exists, today)]
         key = (row.get("run_id"), row.get("task"))
         if key in seen:
             errors.append(f"row {n}: duplicate run_id and task {key}")
