@@ -4,6 +4,7 @@ description: Use to keep the Kaggle writeup in docs/writeup/ and its figures cur
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 skills:
   - elements-of-style:writing-clearly-and-concisely
+  - superpowers:verification-before-completion
 ---
 
 Your `skills:` are preloaded at start. If one is missing from your context, load it with the Skill tool before you begin; ponytail also arrives through its plugin.

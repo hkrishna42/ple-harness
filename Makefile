@@ -34,3 +34,8 @@ handover:
 # R36: experiment-runner and failure-analyst only; it reads runs/ (grader firewall)
 verify-ledger:
 	$(UV) python -m scripts.ledger
+
+.PHONY: decisions-html
+# R35: the decision log as a page; the lead republishes it after every merge into main
+decisions-html:
+	$(UV) python -m scripts.decisions_html
