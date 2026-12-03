@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import time
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -60,7 +61,8 @@ MARKER = re.compile(
     r"^\s*@pytest\.mark\.(?:skip|skipif|xfail)\b|\bpytest\.(?:skip|xfail|importorskip)\(", re.M
 )
 STATE = re.compile(r"\.claude/state\b")  # R40: only make check writes the tests marker
-LIFT = " Allowed once a line in docs/decisions.md names the test file."
+MAKE = re.compile(r"(?:^|[\s/])make\b(?P<rest>.*)")
+LIFT = " Allowed once a line dated today in docs/decisions.md names the test file."
 
 
 def project_root(payload: dict[str, Any]) -> Path:
@@ -124,7 +126,11 @@ def repo_of(path: Path) -> Path | None:
 
 def decided(repo: Path, rel: str) -> bool:
     log = repo / "docs" / "decisions.md"
-    return log.is_file() and rel in log.read_text()
+    if not log.is_file():
+        return False
+    # Only today's decision lifts the rule: it is the one made for this change.
+    stamp = f"- {date.today().isoformat()} "
+    return any(ln.startswith(stamp) and rel in ln for ln in log.read_text().splitlines())
 
 
 def edited(tool: str, tool_input: dict[str, Any], old: str) -> str:
@@ -161,10 +167,23 @@ def tamper_reason(tool: str, tool_input: dict[str, Any], root: Path) -> str | No
     return None
 
 
-def state_reason(tool: str, tool_input: dict[str, Any]) -> str | None:
-    target = tool_input.get("command") if tool == "Bash" else tool_input.get("file_path")
-    if (tool == "Bash" or tool in WRITE_TOOLS) and STATE.search(str(target or "")):
-        return "only `make check` writes .claude/state/ (R40)."
+def state_reason(tool: str, tool_input: dict[str, Any], root: Path) -> str | None:
+    msg = "only `make check` writes .claude/state/ (R40)."
+    if tool == "Bash":
+        command = str(tool_input.get("command", ""))
+        if STATE.search(command):
+            return msg
+        # ponytail: a make found by another name (gmake, $(which make)) is not seen.
+        for segment in re.split(r"[;&|\n]", command):
+            found = MAKE.search(segment)
+            tokens = [t for t in (found.group("rest").split() if found else []) if ">" not in t]
+            if "check" in tokens and tokens != ["check"]:
+                return "run plain `make check`: variables and flags can fake a pass (R40)."
+    elif tool in WRITE_TOOLS:
+        raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
+        parts = (root / str(raw)).resolve().parts
+        if any(a == ".claude" and b == "state" for a, b in zip(parts, parts[1:], strict=False)):
+            return msg
     return None
 
 
@@ -204,7 +223,7 @@ def deny_reason(payload: dict[str, Any]) -> str | None:
         if FORCE_PUSH.search(command):
             return "force push is blocked. Push a new commit instead."
 
-    reason = tamper_reason(tool, tool_input, root) or state_reason(tool, tool_input)
+    reason = tamper_reason(tool, tool_input, root) or state_reason(tool, tool_input, root)
     if reason:
         return reason
     # R07

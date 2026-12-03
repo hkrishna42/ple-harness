@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -65,9 +66,21 @@ def test_deleting_a_test_file_fails(repo: Path) -> None:
 def test_a_decision_naming_the_file_lifts_the_rule(repo: Path) -> None:
     (repo / "tests" / "test_a.py").write_text("def test_one():\n    assert 1\n")
     with (repo / "docs" / "decisions.md").open("a") as log:
-        log.write("- 2026-12-03 · Hari · Merge test_two into test_one in `tests/test_a.py`.\n")
+        log.write(f"- {date.today().isoformat()} · Hari · Merge two tests in `tests/test_a.py`.\n")
     commit_all(repo)
     assert gate(repo) == []
+
+
+def test_a_decision_already_at_the_fork_does_not_lift(repo: Path) -> None:
+    git(repo, "switch", "-q", "main")
+    with (repo / "docs" / "decisions.md").open("a") as log:
+        log.write("- 2026-11-01 · Hari · Old note on `tests/test_a.py`.\n")
+    commit_all(repo, "old decision")
+    git(repo, "switch", "-q", "b")
+    git(repo, "rebase", "-q", "main")
+    (repo / "tests" / "test_a.py").write_text("def test_one():\n    assert 1\n")
+    commit_all(repo)
+    assert any("R37" in f and "test_a.py" in f for f in gate(repo))
 
 
 def test_adding_a_skip_marker_fails(repo: Path) -> None:

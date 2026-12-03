@@ -39,7 +39,11 @@ def gate(branch: str, base: str = "main", root: Path = ROOT) -> list[str]:
     # ponytail: counts test functions, not parametrised cases.
     fails = []
     fork = git(root, "merge-base", base, branch).strip()
-    decisions = show(root, branch, "docs/decisions.md")
+    # Only decision lines this branch adds can lift the rule.
+    added = git(root, "diff", "--unified=0", f"{fork}..{branch}", "--", "docs/decisions.md")
+    decisions = "\n".join(
+        ln for ln in added.splitlines() if ln.startswith("+") and not ln.startswith("+++")
+    )
     changed = git(root, "diff", "--name-only", f"{fork}..{branch}", "--", "tests").splitlines()
     for path in (p for p in changed if p.endswith(".py") and p not in decisions):
         old, new = show(root, fork, path), show(root, branch, path)

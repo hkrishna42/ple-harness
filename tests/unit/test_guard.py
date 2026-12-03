@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import time
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -393,10 +394,50 @@ def test_removing_a_test_file_is_denied(command: str, suite: Path) -> None:
 
 
 def test_removing_a_test_file_named_in_a_decision_is_allowed(suite: Path) -> None:
-    (suite / "docs" / "decisions.md").write_text(
-        f"- 2026-12-03 · Hari · Drop `{A}`. Why: merged.\n"
-    )
+    today = date.today().isoformat()
+    (suite / "docs" / "decisions.md").write_text(f"- {today} · Hari · Drop `{A}`. Why: merged.\n")
     assert decision("Bash", {"command": f"git rm {A}"}, suite) == "allow"
+
+
+def test_a_decision_from_another_day_does_not_lift(suite: Path) -> None:
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+    (suite / "docs" / "decisions.md").write_text(f"- {yesterday} · Hari · Drop `{A}`.\n")
+    assert decision("Bash", {"command": f"git rm {A}"}, suite) == "deny"
+
+
+@pytest.mark.parametrize(
+    "command", ["make check UV=true", "make -i check", "make -e check", "make check KIT=/tmp/k"]
+)
+def test_make_check_with_overrides_is_denied(command: str, tmp_path: Path) -> None:
+    assert decision("Bash", {"command": command}, tmp_path) == "deny"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "make check",
+        "make check 2>&1 | tail -3",
+        "cd sub && make check",
+        "make merge-gate BRANCH=x",
+        'make kit-check ARGS="--env-file /x"',
+    ],
+)
+def test_plain_make_commands_are_allowed(command: str, tmp_path: Path) -> None:
+    assert decision("Bash", {"command": command}, tmp_path) == "allow"
+
+
+@pytest.mark.parametrize(
+    "tool,tool_input",
+    [
+        ("Write", {"file_path": ".claude/hooks/../state/tests-ran", "content": ""}),
+        ("Write", {"file_path": ".claude//state/x", "content": ""}),
+        ("NotebookEdit", {"notebook_path": ".claude/state/x.ipynb", "new_source": ""}),
+    ],
+)
+def test_state_folder_spelled_around_the_text_match_is_denied(
+    tool: str, tool_input: dict[str, Any], tmp_path: Path
+) -> None:
+    assert decision(tool, tool_input, tmp_path) == "deny"
 
 
 def test_dropping_a_test_function_is_denied(suite: Path) -> None:
