@@ -364,3 +364,106 @@ def test_gate_off_switch(repo: Path) -> None:
 
 def test_missing_session_record_may_stop(tmp_path: Path) -> None:
     assert run("stop", {"session_id": "never-started"}, tmp_path) is None
+
+
+# --- R37: tests are never deleted, skipped or weakened to pass --------------------------------
+
+SKIP = "@pytest.mark." + "skip"  # concatenated so the guard's marker rule ignores this file
+SKIP_CALL = "pytest." + "skip("
+A = "tests/unit/test_a.py"
+SUITE = "def test_one():\n    assert 1\n\n\ndef test_two():\n    assert 2\n"
+
+
+@pytest.fixture
+def suite(tmp_path: Path) -> Path:
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "decisions.md").write_text("# Decision log\n")
+    (tmp_path / "tests" / "unit").mkdir(parents=True)
+    (tmp_path / A).write_text(SUITE)
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    "command",
+    [f"rm {A}", f"git rm -q {A}", f"mv {A} /tmp/x.py", f"cd . && git mv {A} tests/old_a.py"],
+)
+def test_removing_a_test_file_is_denied(command: str, suite: Path) -> None:
+    assert decision("Bash", {"command": command}, suite) == "deny"
+
+
+def test_removing_a_test_file_named_in_a_decision_is_allowed(suite: Path) -> None:
+    (suite / "docs" / "decisions.md").write_text(
+        f"- 2026-12-03 · Hari · Drop `{A}`. Why: merged.\n"
+    )
+    assert decision("Bash", {"command": f"git rm {A}"}, suite) == "allow"
+
+
+def test_dropping_a_test_function_is_denied(suite: Path) -> None:
+    edit = {
+        "file_path": str(suite / A),
+        "old_string": "def test_two():\n    assert 2\n",
+        "new_string": "",
+    }
+    assert decision("Edit", edit, suite) == "deny"
+
+
+def test_overwrite_with_fewer_tests_is_denied(suite: Path) -> None:
+    write = {"file_path": str(suite / A), "content": "def test_one():\n    assert 1\n"}
+    assert decision("Write", write, suite) == "deny"
+
+
+@pytest.mark.parametrize("marker", [SKIP, SKIP_CALL + '"later")', "@pytest.mark." + "xfail"])
+def test_adding_a_skip_or_xfail_is_denied(marker: str, suite: Path) -> None:
+    edit = {
+        "file_path": str(suite / A),
+        "old_string": "def test_two",
+        "new_string": f"{marker}\ndef test_two",
+    }
+    assert decision("Edit", edit, suite) == "deny"
+
+
+def test_multiedit_dropping_a_test_is_denied(suite: Path) -> None:
+    edits = [{"old_string": "def test_two():\n    assert 2\n", "new_string": ""}]
+    assert decision("MultiEdit", {"file_path": str(suite / A), "edits": edits}, suite) == "deny"
+
+
+def test_adding_a_test_is_allowed(suite: Path) -> None:
+    new = "def test_three():\n    assert 3\n\n\ndef test_two():"
+    edit = {"file_path": str(suite / A), "old_string": "def test_two():", "new_string": new}
+    assert decision("Edit", edit, suite) == "allow"
+
+
+def test_a_marker_inside_a_string_is_allowed(suite: Path) -> None:
+    write = {"file_path": str(suite / A), "content": SUITE + f'\nPLANTED = "{SKIP}"\n'}
+    assert decision("Write", write, suite) == "allow"
+
+
+def test_rules_ignore_files_outside_tests(suite: Path) -> None:
+    write = {"file_path": str(suite / "scripts" / "x.py"), "content": f"{SKIP}\n"}
+    assert decision("Write", write, suite) == "allow"
+
+
+# --- R40: only make check writes the tests marker -------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "touch .claude/state/tests-ran",
+        "make check; touch .claude/state/tests-ran",
+        "cp x .claude/state/tests-ran",
+        "ls .claude/state",
+    ],
+)
+def test_naming_the_state_folder_in_bash_is_denied(command: str, tmp_path: Path) -> None:
+    assert decision("Bash", {"command": command}, tmp_path) == "deny"
+
+
+def test_writing_the_tests_marker_is_denied(tmp_path: Path) -> None:
+    write = {"file_path": ".claude/state/tests-ran", "content": ""}
+    assert decision("Write", write, tmp_path) == "deny"
+
+
+def test_make_check_is_allowed(tmp_path: Path) -> None:
+    assert decision("Bash", {"command": "make check"}, tmp_path) == "allow"
