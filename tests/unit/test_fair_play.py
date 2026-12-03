@@ -1,4 +1,5 @@
-"""Fair-play scan: no dev-task identifier may appear in run-time code (HANDOVER section 1.1).
+"""Fair-play scan (R01): no dev-task identifier may appear in run-time code (HANDOVER
+section 1.1).
 
 The needles come from the kit's eval/dev_set.yaml at run time, so this repository never holds them.
 """

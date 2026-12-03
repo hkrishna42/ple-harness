@@ -13,3 +13,9 @@ The key pattern in .claude/hooks/guard.py follows KEY_RE in the kit's kit/check.
 Build-time workflow text may adapt material from these MIT-licensed projects:
 - superpowers (https://github.com/obra/superpowers), Copyright (c) 2025 Jesse Vincent
 - ponytail (https://github.com/DietrichGebert/ponytail), Copyright (c) 2026 DietrichGebert
+
+Documentation and the Kaggle writeup are also licensed under the Creative Commons Attribution
+4.0 International licence (CC BY 4.0), as the competition's winners' licence asks.
+
+The test-protection rule in .claude/hooks/guard.py follows the design of the protect-tests hook
+in karanb192/claude-code-hooks (https://github.com/karanb192/claude-code-hooks), MIT licence.
