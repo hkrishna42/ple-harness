@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import time
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +47,22 @@ KEY = re.compile(
     r"|xox[baprs]-)(?P<body>[A-Za-z0-9_-]{20,4000})|-----BEGIN [A-Z ]{0,64}PRIVATE KEY-----"
     r"|AKIA[0-9A-Z]{16}(?![0-9A-Z]))"
 )
+
+# R37: tests are never deleted, skipped or weakened to pass. Design follows the protect-tests
+# hook in karanb192/claude-code-hooks (MIT). A line in docs/decisions.md naming the test file
+# lifts the rule for that file.
+# ponytail: text matching; a script that rewrites a test file gets past it. The merge gate
+# re-checks the branch diff.
+TEST_FILE = re.compile(r"(?:^|/)tests/(?:[^\s'\"]*/)?test_[^/\s'\"]*\.py$")
+TEST_PATH = re.compile(r"tests/(?:[^\s'\";&|]*/)?test_[^\s'\";&|/]*\.py")
+REMOVE = re.compile(r"\b(?:rm|mv)\b")
+TEST_DEF = re.compile(r"^\s*(?:async\s+)?def test_", re.M)
+MARKER = re.compile(
+    r"^\s*@pytest\.mark\.(?:skip|skipif|xfail)\b|\bpytest\.(?:skip|xfail|importorskip)\(", re.M
+)
+STATE = re.compile(r"\.claude/state\b")  # R40: only make check writes the tests marker
+MAKE = re.compile(r"(?:^|[\s/])make\b(?P<rest>.*)")
+LIFT = " Allowed once a line dated today in docs/decisions.md names the test file."
 
 
 def project_root(payload: dict[str, Any]) -> Path:
@@ -103,12 +120,80 @@ def looks_like_key(text: str) -> bool:
     return False
 
 
+def repo_of(path: Path) -> Path | None:
+    return next((p for p in path.parents if (p / ".git").exists()), None)
+
+
+def decided(repo: Path, rel: str) -> bool:
+    log = repo / "docs" / "decisions.md"
+    if not log.is_file():
+        return False
+    # Only today's decision lifts the rule: it is the one made for this change.
+    stamp = f"- {date.today().isoformat()} "
+    return any(ln.startswith(stamp) and rel in ln for ln in log.read_text().splitlines())
+
+
+def edited(tool: str, tool_input: dict[str, Any], old: str) -> str:
+    if tool == "Write":
+        return str(tool_input.get("content", ""))
+    new = old
+    for e in tool_input.get("edits") or [tool_input]:
+        a, b = str(e.get("old_string", "")), str(e.get("new_string", ""))
+        new = new.replace(a, b) if e.get("replace_all") else new.replace(a, b, 1)
+    return new
+
+
+def tamper_reason(tool: str, tool_input: dict[str, Any], root: Path) -> str | None:
+    if tool == "Bash":
+        for segment in re.split(r"[;&|\n]", str(tool_input.get("command", ""))):
+            if REMOVE.search(segment):
+                for rel in TEST_PATH.findall(segment):
+                    if not decided(root, rel):
+                        return f"deleting or moving {rel} is blocked (R37).{LIFT}"
+        return None
+    if tool not in ("Write", "Edit", "MultiEdit"):
+        return None
+    target = (root / str(tool_input.get("file_path", ""))).resolve()
+    repo = repo_of(target)
+    rel = target.relative_to(repo).as_posix() if repo else ""
+    if not repo or not TEST_FILE.search(rel) or decided(repo, rel):
+        return None
+    old = target.read_text() if target.is_file() else ""
+    new = edited(tool, tool_input, old)
+    if len(TEST_DEF.findall(new)) < len(TEST_DEF.findall(old)):
+        return f"this edit removes a test from {rel} (R37).{LIFT}"
+    if len(MARKER.findall(new)) > len(MARKER.findall(old)):
+        return f"this edit adds a skip or xfail marker to {rel} (R37).{LIFT}"
+    return None
+
+
+def state_reason(tool: str, tool_input: dict[str, Any], root: Path) -> str | None:
+    msg = "only `make check` writes .claude/state/ (R40)."
+    if tool == "Bash":
+        command = str(tool_input.get("command", ""))
+        if STATE.search(command):
+            return msg
+        # ponytail: a make found by another name (gmake, $(which make)) is not seen.
+        for segment in re.split(r"[;&|\n]", command):
+            found = MAKE.search(segment)
+            tokens = [t for t in (found.group("rest").split() if found else []) if ">" not in t]
+            if "check" in tokens and tokens != ["check"]:
+                return "run plain `make check`: variables and flags can fake a pass (R40)."
+    elif tool in WRITE_TOOLS:
+        raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
+        parts = (root / str(raw)).resolve().parts
+        if any(a == ".claude" and b == "state" for a, b in zip(parts, parts[1:], strict=False)):
+            return msg
+    return None
+
+
 def deny_reason(payload: dict[str, Any]) -> str | None:
     tool = str(payload.get("tool_name", ""))
     tool_input: dict[str, Any] = payload.get("tool_input") or {}
     paths = texts(tool_input, PATH_FIELDS)
     root = project_root(payload)
 
+    # R04
     if payload.get("agent_type") not in ANALYSTS:
         search = tool_input.get("path")
         if tool in ("Grep", "Glob") and search and reaches_protected(str(search), root):
@@ -121,6 +206,7 @@ def deny_reason(payload: dict[str, Any]) -> str | None:
                     "Ask for failure classes instead."
                 )
 
+    # R19
     if tool in WRITE_TOOLS:
         target = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
         parents = (root / str(target)).resolve().parents if target else ()
@@ -137,6 +223,10 @@ def deny_reason(payload: dict[str, Any]) -> str | None:
         if FORCE_PUSH.search(command):
             return "force push is blocked. Push a new commit instead."
 
+    reason = tamper_reason(tool, tool_input, root) or state_reason(tool, tool_input, root)
+    if reason:
+        return reason
+    # R07
     if any(looks_like_key(t) for t in texts(tool_input, BODY_FIELDS)):
         return "this looks like an API key or private key. Keys stay in env files outside the repo."
     return None

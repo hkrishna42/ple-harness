@@ -39,3 +39,9 @@ verify-ledger:
 # R35: the decision log as a page; the lead republishes it after every merge into main
 decisions-html:
 	$(UV) python -m scripts.decisions_html
+
+.PHONY: merge-gate
+# R06 R37: the lead runs this before every merge into main
+merge-gate:
+	@test -n "$(BRANCH)" || (echo "usage: make merge-gate BRANCH=<branch>" && exit 2)
+	$(UV) python -m scripts.merge_gate $(BRANCH)
