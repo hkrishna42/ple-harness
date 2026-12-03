@@ -1,6 +1,7 @@
 # ADR-0001: Phase 0a build setup and its deviations from the brief
 
 - Status: accepted
+- Superseded in part by ADR-0003 (root harness.py).
 - Date: 2026-11-16
 
 ## Context

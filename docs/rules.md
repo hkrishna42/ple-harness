@@ -11,7 +11,7 @@ Status: `auto` (a test, hook, make target or CI step), `kit` (`kit check` or `ki
 - **R01** No task IDs, titles, folder names or file hashes in `harness/`, `cost/`, `skills/` or `tools/`. Source: kit `docs/rules.md:57-61`; brief 1.1. Enforced by: `tests/unit/test_fair_play.py`. Status: auto
 - **R02** No branching on a specific task; skills and policies are chosen by generic signals only. Source: kit `docs/rules.md:57-61`; brief 1.1. Enforced by: fair-play review item 2. Status: review
 - **R03** Run-time code never reads graders, reference files, `artifacts/` or `runs/`. Source: kit `docs/rules.md:57-61`, `docs/artifacts.md:98-99`. Enforced by: path-literal scan in `tests/unit/test_evidence.py`; fair-play review item 3. Status: auto
-- **R04** Grader firewall: only experiment-runner and failure-analyst open grader files, reference files or grader output. Source: brief 1.2. Enforced by: guard `pre` hook. Status: auto
+- **R04** Grader firewall: only experiment-runner and failure-analyst open grader files, reference files or grader output. Source: brief 1.2. Enforced by: guard pre hook (graders, task cards, the kit's runs/, and runs/**/verifier and runs/**/grader). Status: auto
 - **R05** The entry calls only the declared model: no provider-hosted tools and no other host. Source: kit `docs/rules.md:67-69`, `docs/models.md:177-182`; Kaggle Overview (Stage 2 proxy). Enforced by: the kit's egress proxy; fair-play review item 4. Status: kit
 - **R06** `model_api` is `google-cloud/claude-opus-5-5` on `main`; `anthropic/` only on `ws/eval` for dev runs. Source: Kaggle Overview (Minimum Requirements); brief 2.5. Enforced by: `make merge-gate`. Status: auto
 - **R07** No secrets in the repository; keys live in env files outside it. Source: kit `kit/README.md:40`; brief 1.3. Enforced by: guard key rule; `kit check` key scan. Status: auto
@@ -19,7 +19,7 @@ Status: `auto` (a test, hook, make target or CI step), `kit` (`kit check` or `ki
 - **R09** Never end without a gradable deliverable; always send `done`; handle `cancel`. Source: brief 1.5; Kaggle Overview (ungraded tasks score 0). Enforced by: protocol tests. Status: gap (Phase 2)
 - **R10** Deliverables and the final message are normal professional prose. Source: brief 1.6. Enforced by: fair-play review item 7. Status: review
 - **R11** Only a measured gain gets merged, with ledger rows behind it. Source: brief 1.7. Enforced by: fair-play review item 9. Status: review
-- **R12** Holdout results stay unseen until the 2026-12-28 code freeze. Source: brief 1.8. Enforced by: ledger check in `scripts/ledger.py`. Status: auto
+- **R12** Holdout results stay unseen until the 2026-12-28 code freeze. Source: brief 1.8. Enforced by: ledger check in scripts/ledger.py (holdout rows only from the freeze; by-task check in Phase 1). Status: auto
 - **R13** Cost never buys a score loss. Source: brief 1.9. Enforced by: integrity review item 5. Status: review
 - **R14** Code is Apache-2.0 with compatible dependencies; adapted MIT text is credited; no copyrighted code-table text. Source: Kaggle Rules B5 and C6; brief 1.10. Enforced by: fair-play review item 8. Status: review
 - **R15** Documentation and the writeup are licensed CC BY 4.0. Source: Kaggle Rules B5a. Enforced by: `tests/unit/test_rules_register.py`. Status: auto
@@ -44,8 +44,8 @@ Status: `auto` (a test, hook, make target or CI step), `kit` (`kit check` or `ki
 - **R34** Commit references in handovers, ADRs and the decision log exist. Source: integrity spec 4.1. Enforced by: `tests/unit/test_evidence.py`. Status: auto
 - **R35** Decision-log lines follow the format, and the ADRs they cite exist. Source: integrity spec 4.2. Enforced by: `tests/unit/test_decisions.py`. Status: auto
 - **R36** Ledger rows match the schema, cite a real commit and dev task, and carry an evidence checksum. Source: integrity spec 4.3 and 4.4. Enforced by: `tests/unit/test_evidence.py`; `make verify-ledger`. Status: auto
-- **R37** Tests are never deleted, skipped or weakened to pass. Source: integrity spec 5.1 and 5.3. Enforced by: guard test-protection rule; `make merge-gate`. Status: auto
+- **R37** Tests are never deleted, skipped or weakened to pass. Source: integrity spec 5.1 and 5.3. Enforced by: guard test-protection rule; make merge-gate; integrity review item 2 (weakened assertions). Status: auto
 - **R38** Synthetic fixtures live in `tests/fixtures/synthetic/`, are labelled, and never feed the ledger. Source: integrity spec 4.7. Enforced by: `tests/unit/test_evidence.py`; `scripts/ledger.py`. Status: auto
 - **R39** No claim of passes, fixed or measured without the command and its output, or a ledger run ID. Source: integrity spec 6. Enforced by: integrity review item 4; verification-before-completion preload. Status: review
-- **R40** Only `make check` writes the tests marker. Source: integrity spec 5.2. Enforced by: guard state rule. Status: auto
+- **R40** Only `make check` writes the tests marker. Source: integrity spec 5.2. Enforced by: guard state rule; the Makefile check recipe (override UV, one && chain). Status: auto
 - **R41** The harness traces its decisions, and the verifier flags any deliverable number with no traced tool output. Source: integrity spec 8. Enforced by: Phase 2 trace and verifier. Status: gap (Phase 2)

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import ast
 import importlib.util
+import io
 import re
+import tokenize
 from pathlib import Path
 
 import pytest
@@ -25,13 +28,41 @@ def register(text: str) -> dict[str, str]:
     return rules
 
 
+def file_tags(f: Path) -> set[str]:
+    """R-tags a file declares on purpose: comments, docstrings, or (SKILL.md) its whole text."""
+    text = f.read_text(errors="ignore")
+    if f.name == "SKILL.md":
+        return set(TAG.findall(text))
+    if f.suffix == ".py":
+        try:
+            tree = ast.parse(text)
+            comments = [
+                t.string
+                for t in tokenize.generate_tokens(io.StringIO(text).readline)
+                if t.type == tokenize.COMMENT
+            ]
+        except (SyntaxError, tokenize.TokenError):
+            return set()
+        nodes = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+        docs = [ast.get_docstring(n) or "" for n in ast.walk(tree) if isinstance(n, nodes)]
+        return set(TAG.findall("\n".join(comments + docs)))
+    if f.name == "Makefile" or f.suffix in (".yml", ".yaml"):
+        return {
+            t
+            for line in text.splitlines()
+            if "#" in line
+            for t in TAG.findall(line.split("#", 1)[1])
+        }
+    return set()
+
+
 def tags_in(paths: list[Path]) -> set[str]:
     files = [p for path in paths for p in ([path] if path.is_file() else sorted(path.rglob("*")))]
     return {
         tag
         for f in files
-        if f.is_file() and "__pycache__" not in f.parts
-        for tag in TAG.findall(f.read_text(errors="ignore"))
+        if f.is_file() and "__pycache__" not in f.parts and "fixtures" not in f.parts
+        for tag in file_tags(f)
     }
 
 
@@ -45,6 +76,18 @@ def test_register_parses_planted_lines() -> None:
     assert register(text) == {"R01": "auto", "R02": "gap (Phase 2)"}
     with pytest.raises(AssertionError):
         register("- **R01** A rule. Status: someday\n")
+
+
+def test_a_tag_inside_a_string_counts_nothing(tmp_path: Path) -> None:
+    code = tmp_path / "x.py"
+    code.write_text('X = "R' + '07"\n')
+    assert tags_in([code]) == set()
+
+
+def test_a_tag_in_a_comment_or_docstring_counts(tmp_path: Path) -> None:
+    code = tmp_path / "x.py"
+    code.write_text("# R" + '07\nX = 1\n\n\ndef f() -> None:\n    """R' + '08."""\n')
+    assert tags_in([code]) == {"R07", "R08"}
 
 
 def test_rule_ids_run_in_order() -> None:
