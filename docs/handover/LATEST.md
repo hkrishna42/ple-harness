@@ -47,10 +47,10 @@ fair-play sign-off are in the previous handover and the integrity plan ledger.
 
 ## Next step
 
-Two fresh sessions run now (decision line 53): Phase 1 preparation on `ws/eval` (task sets from
-the kit's public `eval/dev_set.yaml`, the holdout check, the runtime desk check; no paid runs)
-and Phase 2 design on `ws/harness` (Hari approves the spec before any build). The lead merges
-their work through `make merge-gate`; `ws/eval`'s commits come over by cherry-pick.
+Hari starts two sessions from the desktop app (decision line 53): one in `.worktrees/eval` for
+`docs/handover/briefs/phase-1-prep.md`, one in `.worktrees/harness` for
+`docs/handover/briefs/phase-2-design.md`. The lead merges their work through `make merge-gate`;
+`ws/eval`'s commits come over by cherry-pick.
 
 ## Deviations from the brief
 
