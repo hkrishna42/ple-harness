@@ -5,8 +5,7 @@
   approved today is built on `integrity`.
 - Branch and HEAD: `integrity` at this commit. It awaits Hari's go-ahead to fast-forward `main`
   and push.
-- Session goal: record the budgets; start Phase 0b; build Hari's integrity request (decisions as
-  HTML, checks against fabrication, every Kaggle rule followed, skills found or written).
+- Session goal: budgets, Phase 0b, and Hari's integrity request (see the spec).
 
 ## What changed
 
@@ -14,12 +13,10 @@
   rulings made during the build.
 - Plan `docs/superpowers/plans/2026-12-03-integrity.md`, and its ledger with every ruling and
   review outcome: `docs/superpowers/plans/2026-12-03-integrity-ledger.md`.
-- Merged tracks:
-  - B (`38aa4be`): evidence checks;
-  - D (`b8cb970`): agent preloads, the integrity review skill, the decisions page;
-  - C (`138fc4d`): test protection and `make merge-gate`;
-  - A (`efbf440`): `docs/rules.md` (41 rules), root `harness.py`, CC BY 4.0, ADR-0003.
-- `4674bb9`: the `CLAUDE.md` no-fabrication rule. `2631ca2`: the final-review fix wave.
+- Merged tracks: B (`38aa4be`) evidence checks; D (`b8cb970`) agent preloads, integrity review
+  skill, decisions page; C (`138fc4d`) test protection and `make merge-gate`; A (`efbf440`)
+  `docs/rules.md` (41 rules), root `harness.py`, CC BY 4.0, ADR-0003. Then `4674bb9`
+  (`CLAUDE.md` no-fabrication rule) and `2631ca2` (final-review fix wave).
 
 ## make check
 
@@ -38,21 +35,19 @@ build's rulings. ADR-0003 is new; ADR-0001 is marked superseded in part.
 
 ## Reviews
 
-- Task reviews: B, D and A were approved; C needed one fix round, then was approved.
-- Final review (0 Critical, 10 Important): all fixed in one wave and re-reviewed.
-- ponytail-review: net -26 lines possible; two shrinks were taken and four declined, with reasons
-  in the plan ledger above.
+- Task reviews approved B, D and A; C after one fix round. Final review (0 Critical, 10
+  Important): all fixed in one wave and re-reviewed. ponytail-review: two shrinks taken, four
+  declined, with reasons in the plan ledger above.
 - Fair-play and integrity review: BLOCKed twice on records of the lead's (a stale spec section, a
   wrong line count, a ledger the repository did not hold). All fixed; the sign-off is re-checked
   on this commit.
 
 ## Blockers (who must act)
 
-- Hari: approve fast-forwarding `main` to `integrity` and pushing it.
+- Hari: approve fast-forwarding `main` to `integrity` and pushing it; accept or reject Phase 0b.
 - Hari: request access to the gated dataset (still 403).
-- Hari: check vast.ai account keys 1038840, 1039077 and 1040053 (they match no laptop key), and
+- Hari: check vast.ai account keys 1038840, 1039077 and 1040053 (no laptop key matches), and
   decide on the VM-only key `~/.ssh/ple-vast-vm_ed25519`.
-- Hari: accept or reject the Phase 0b gate.
 
 ## Next step
 
