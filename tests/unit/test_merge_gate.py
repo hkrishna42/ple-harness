@@ -42,7 +42,11 @@ def repo(tmp_path: Path) -> Path:
 
 
 def gate(repo: Path) -> list[str]:
-    return merge_gate.gate("b", "main", repo)
+    return merge_gate.gate("b", "main", repo)[0]
+
+
+def notes(repo: Path) -> list[str]:
+    return merge_gate.gate("b", "main", repo)[1]
 
 
 def test_branch_that_adds_a_test_passes(repo: Path) -> None:
@@ -66,15 +70,60 @@ def test_deleting_a_test_file_fails(repo: Path) -> None:
 def test_a_decision_naming_the_file_lifts_the_rule(repo: Path) -> None:
     (repo / "tests" / "test_a.py").write_text("def test_one():\n    assert 1\n")
     with (repo / "docs" / "decisions.md").open("a") as log:
-        log.write(f"- {date.today().isoformat()} · Hari · Merge two tests in `tests/test_a.py`.\n")
+        log.write(
+            f"- {date.today().isoformat()} · Hari · Merge two tests in `tests/test_a.py` (R37).\n"
+        )
     commit_all(repo)
     assert gate(repo) == []
+
+
+def test_a_decision_without_r37_does_not_lift(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text("def test_one():\n    assert 1\n")
+    with (repo / "docs" / "decisions.md").open("a") as log:
+        log.write(f"- {date.today().isoformat()} · Hari · Merge tests in `tests/test_a.py`.\n")
+    commit_all(repo)
+    assert any("R37" in f and "test_a.py" in f for f in gate(repo))
+
+
+def test_an_applied_lift_is_noted(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text("def test_one():\n    assert 1\n")
+    today = date.today().isoformat()
+    with (repo / "docs" / "decisions.md").open("a") as log:
+        log.write(f"- {today} · Hari · Merge tests in `tests/test_a.py` (R37).\n")
+    commit_all(repo)
+    assert any(n.startswith("LIFT R37 tests/test_a.py:") for n in notes(repo))
+
+
+def test_hollowing_a_test_notes_the_assertions(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text(SUITE.replace("assert 2", "pass"))
+    commit_all(repo)
+    assert gate(repo) == []
+    assert "ASSERTS tests/test_a.py: 2 -> 1" in notes(repo)
+
+
+def test_a_rename_out_of_the_test_namespace_fails(repo: Path) -> None:
+    git(repo, "mv", "tests/test_a.py", "tests/helpers_a.py")
+    commit_all(repo)
+    assert any("R37" in f and "test_a.py" in f for f in gate(repo))
+
+
+def test_a_rename_that_drops_a_test_fails(repo: Path) -> None:
+    git(repo, "mv", "tests/test_a.py", "tests/test_b.py")
+    (repo / "tests" / "test_b.py").write_text("def test_one():\n    assert 1\n")
+    commit_all(repo)
+    assert any("R37" in f for f in gate(repo))
+
+
+def test_a_module_level_skip_fails(repo: Path) -> None:
+    (repo / "tests" / "test_a.py").write_text(SUITE + "\npytestmark = " + SKIP[1:] + "\n")
+    commit_all(repo)
+    assert any("skip" in f for f in gate(repo))
 
 
 def test_a_decision_already_at_the_fork_does_not_lift(repo: Path) -> None:
     git(repo, "switch", "-q", "main")
     with (repo / "docs" / "decisions.md").open("a") as log:
-        log.write("- 2026-11-01 · Hari · Old note on `tests/test_a.py`.\n")
+        log.write("- 2026-11-01 · Hari · Old note on `tests/test_a.py` (R37).\n")
     commit_all(repo, "old decision")
     git(repo, "switch", "-q", "b")
     git(repo, "rebase", "-q", "main")
@@ -89,6 +138,18 @@ def test_adding_a_skip_marker_fails(repo: Path) -> None:
     )
     commit_all(repo)
     assert any("skip" in f for f in gate(repo))
+
+
+def test_another_google_cloud_model_fails(repo: Path) -> None:
+    (repo / "submission.yaml").write_text("model_api: google-cloud/claude-sonnet-4-5\n")
+    commit_all(repo)
+    assert any("R06" in f for f in gate(repo))
+
+
+def test_a_quoted_submitted_model_passes(repo: Path) -> None:
+    (repo / "submission.yaml").write_text('model_api: "google-cloud/claude-opus-5-5"\n')
+    commit_all(repo)
+    assert gate(repo) == []
 
 
 def test_a_local_model_fails(repo: Path) -> None:
