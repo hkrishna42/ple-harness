@@ -327,23 +327,56 @@ include it.
 - **Scripts:** files in `scripts/` are build-time only. They are never installed in the entry and
   never read at run time. They sit under ruff and `mypy --strict`.
 
-## 10a. Amendments during the build (lead rulings, 2026-12-03)
+## 10a. Amendments during the build (lead rulings, 2026-12-03; see the decision log)
 
-1. **Section 5.2.** The guard denies any Bash command that names `.claude/state/`, with no `make`
-   exemption. A write tool's path is resolved before matching, so `..` and `//` cannot hide the
-   folder; NotebookEdit is checked too. A `make` call with `check` among its arguments must have
-   no other argument, so variable overrides and flags such as `-i` or `-e` cannot fake a pass.
-2. **Sections 5.1 and 5.3.** The decision-log lift is narrower. The guard lifts a rule only for a
-   decision line dated today that names the test file. The merge gate lifts it only for decision
-   lines the branch itself adds. So an old mention never exempts a file.
-3. **Section 5.3.** The merge gate checks test functions per file, not by total count.
-4. **Section 7.** The decisions page follows the claude.ai artifact page contract: no document
+1. **Section 5.2 (R40).** The guard denies any Bash command that names `.claude/state/`. A write
+   tool's path is resolved before matching, so `..` and `//` cannot hide the folder, and
+   NotebookEdit is checked too. Protection of `make check` itself lives in the Makefile, not the
+   guard: `override UV` and one `&&`-chained check recipe, with `kit validate` in a subshell. So
+   `-i`, `-e`, `MAKEFLAGS=-i` and `UV=` cannot write the marker after a failed step. An earlier
+   guard rule on `make` arguments was removed, because it also blocked ordinary commit messages.
+2. **Sections 5.1 and 5.3 (R37).** A decision line lifts test protection only when it names the
+   test file and the token `R37` and comes from the lead or Hari. The guard also requires it to be
+   dated today; the merge gate requires it to be a line the branch itself adds. The gate prints
+   every lift as a `LIFT` note, and integrity item 1 audits each one.
+3. **Sections 5.1 and 5.3 (R37).** Skip markers count anywhere in a test file, strings included:
+   `pytest.mark.skip`, `skipif`, `xfail`, `pytest.skip(`, `importorskip(`, `unittest.skip*` and
+   `expectedFailure`. The merge gate checks test functions per file, sees renames
+   (`--no-renames`), and prints a non-failing `ASSERTS` note when a file's assert count drops;
+   integrity item 2 answers each note.
+4. **Section 4.3 (R12).** Dates must be exact `YYYY-MM-DD` and not in the future. Until the
+   2026-12-28 freeze, no ledger row may name a holdout task, whatever its task set; the by-task
+   check lands in Phase 1 with the holdout list. The Phase 4 second-model pass runs on the 19
+   non-holdout tasks until the freeze.
+5. **Section 4.4 (R04, R36).** Grader output, including a ledger row's evidence file, lives in a
+   `grader` folder inside the run's folder under `runs/`. The grader firewall closes those folders
+   to builders, as it does verifier output.
+6. **Section 5.3 (R06).** The gate accepts only `google-cloud/claude-opus-5-5` on `main`. Ledger
+   rows reach `main` by cherry-picking `docs/eval/` commits from `ws/eval`.
+7. **Section 3.2.** Rule tags count only in Python comments and docstrings, Makefile and YAML
+   comments, and `SKILL.md` files, so a value such as an insulation R-value in test data is never
+   read as a tag. `tests/fixtures/` is skipped.
+8. **Section 4.1 (R34).** A cited commit may also be a commit of the kit.
+9. **Section 7.** The decisions page follows the claude.ai artifact page contract: no document
    wrapper tags, safe-area gutters, `color-scheme` in both dark blocks, and IBM Plex fonts.
 
 ## 11. Ceilings, marked `ponytail:` in code
 
 - Text-matching hooks can be dodged by a script that writes a file. The merge gate re-checks the
   diff, and the integrity review reads it.
-- The test count counts functions, not parametrised cases.
-- The writeup-number regex misses numbers written as words.
+- The test count counts functions, not parametrised cases. A hollowed test body only raises an
+  `ASSERTS` note, for the review to answer.
+- The writeup-number regex misses numbers written as words, and it proves the run ID exists, not
+  that the number came from that run (integrity item 5 recomputes one).
 - The dataset guard checks extensions and size, not content hashes.
+- `make check KIT=<dir>` (or `KIT` in the environment) points `kit validate` and the fair-play
+  scan at another kit folder. The `kit` step insists its HEAD is the pinned commit, so only a real
+  clone at the pin with uncommitted edits could fake those two steps; ruff, mypy and the other
+  tests still run.
+- Who wrote a lifting decision line is self-declared, and every commit is authored by Hari, so
+  the author cannot be checked mechanically. The gate's `LIFT` note and integrity item 1 are the
+  check.
+- The R03 path-literal scan covers `harness/`, `cost/` and `tools/`, not the root `serve.py` or
+  `harness.py`.
+- The guard's grader-firewall rule reads command text, so prose that names a grader folder
+  inside a Bash command is denied too; write such text with the Edit tool.
