@@ -38,7 +38,8 @@ none.
 
 ## Decisions and ADRs
 
-`docs/decisions.md` now holds 22 lines: Phase 0a backfilled, plus today's. ADR-0001, ADR-0002.
+`docs/decisions.md` now holds 24 lines: Phase 0a backfilled, the 2026-11-16 gate decisions, and
+the 2026-12-03 budgets ($200 Anthropic cap, vast.ai credit $112.60). ADR-0001, ADR-0002.
 
 ## Reviews
 
@@ -57,14 +58,23 @@ none.
 
 ## Blockers (who must act)
 
-- Hari: confirm the spend cap on the dev-run Anthropic key.
-- Hari: vast.ai credit is $12.60; the brief's VM line is $100. Top up before Phase 0b runs.
+Updated 2026-12-03: both budget blockers are cleared (Anthropic capped at $200; vast.ai credit
+$112.60, credit-only billing, five SSH keys on the account).
+
+- Hari: request access to the gated dataset at
+  <https://huggingface.co/datasets/google/physical-engineerings-last-exam> (approval is
+  automatic). The token in `~/.cache/huggingface/token` gets 403 from the dataset's auth check.
+- Schedule: the brief put Phase 0b at 2026-11-18 and ends Phase 2 on 2026-12-06. Phase 0b
+  starts 2026-12-03, so the phases after it need re-dating against the fixed 2027-01-03 submit.
 
 ## Next step
 
 Phase 0b in `.worktrees/eval` (experiment-runner): start a vast.ai VM template, set
 `model_api: anthropic/claude-opus-5-5` on that branch for dev runs, and run
 `make kit-check ARGS="--env-file ~/.config/ple-harness/dev.env"`. State the estimated cost first.
+Acceptance (brief section 7): Harbor 0.20.0 on the VM, the dataset reachable with `HF_TOKEN`,
+and a kit sample that uses MCP passing `kit check` through its smoke and MCP stages on the VM.
+Stop the VM between runs.
 
 ## Deviations from the brief
 
