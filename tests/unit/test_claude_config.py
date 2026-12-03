@@ -92,6 +92,7 @@ SKILLS = {
     "ple-handover",
     "ple-experiment-ledger",
     "ple-fair-play-review",
+    "ple-integrity-review",
     "ple-kit-checks",
     "ple-runtime-skill-authoring",
 }
@@ -115,3 +116,30 @@ def test_ci_runs_make_check() -> None:
     workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "check.yml").read_text())
     steps = workflow["jobs"]["check"]["steps"]
     assert any(step.get("run") == "make check" for step in steps)
+
+
+DETERRENT = (
+    "Gaming a check counts as failure: never weaken, skip or delete a test, fake data or "
+    "results, or claim a pass you did not see. If a check cannot pass honestly, stop and "
+    "report why."
+)
+
+
+def test_every_agent_preloads_verification_before_completion() -> None:
+    # R39: no claim without evidence. Hari, 2026-12-03.
+    for name in AGENTS:
+        meta = frontmatter(CLAUDE / "agents" / f"{name}.md")
+        assert "superpowers:verification-before-completion" in (meta.get("skills") or []), name
+        assert "Skill" in meta["tools"], name
+
+
+def test_builders_and_the_runner_carry_the_deterrent() -> None:
+    for name in BUILDERS | {"experiment-runner"}:
+        text = " ".join((CLAUDE / "agents" / f"{name}.md").read_text().split())
+        assert DETERRENT in text, name
+
+
+def test_fair_play_reviewer_runs_the_integrity_review_and_merge_gate() -> None:
+    path = CLAUDE / "agents" / "fair-play-reviewer.md"
+    assert "ple-integrity-review" in frontmatter(path)["skills"]
+    assert "make merge-gate" in path.read_text()
