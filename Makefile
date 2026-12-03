@@ -9,7 +9,7 @@ UV := uv run --frozen
 check: kit
 	$(UV) ruff check .
 	$(UV) ruff format --check .
-	$(UV) mypy --strict harness cost .claude/hooks/guard.py
+	$(UV) mypy --strict harness cost .claude/hooks/guard.py scripts
 	PLE_KIT_DIR=$(KIT) $(UV) pytest -q
 	cd $(KIT) && uv run --quiet python -m kit validate $(CURDIR)
 	@mkdir -p .claude/state && touch .claude/state/tests-ran
@@ -29,3 +29,8 @@ HANDOVER = docs/handover/$(or $(patsubst ws/%,%,$(filter ws/%,$(shell git branch
 handover:
 	cp docs/handover/TEMPLATE.md $(HANDOVER)
 	@echo "Now fill in $(HANDOVER) (skill ple-handover)."
+
+.PHONY: verify-ledger
+# R36: experiment-runner and failure-analyst only; it reads runs/ (grader firewall)
+verify-ledger:
+	$(UV) python -m scripts.ledger
