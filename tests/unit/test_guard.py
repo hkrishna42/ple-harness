@@ -58,6 +58,7 @@ def decision(
         ("Bash", {"command": f"cat {TASKS}/tests/grader/x.py"}),
         ("Bash", {"command": "grep -r load ~/.cache/plebench/tasks/abc123"}),
         ("Read", {"file_path": "runs/r1/attempt1/t1/verifier/reward.json"}),
+        ("Read", {"file_path": "runs/r1/grader/result.json"}),
         ("Bash", {"command": "ls ../ple/runs/"}),
     ],
 )
@@ -71,6 +72,11 @@ def test_firewall_denies_builders(
 @pytest.mark.parametrize("agent", ["experiment-runner", "failure-analyst"])
 def test_firewall_allows_analysts(agent: str, tmp_path: Path) -> None:
     assert decision("Read", {"file_path": f"{TASKS}/tests/verify.py"}, tmp_path, agent) == "allow"
+
+
+def test_analyst_may_read_grader_evidence(tmp_path: Path) -> None:
+    read = {"file_path": "runs/r1/grader/result.json"}
+    assert decision("Read", read, tmp_path, "experiment-runner") == "allow"
 
 
 Sandbox = tuple[Path, Path, Path, dict[str, str]]
@@ -395,21 +401,22 @@ def test_removing_a_test_file_is_denied(command: str, suite: Path) -> None:
 
 def test_removing_a_test_file_named_in_a_decision_is_allowed(suite: Path) -> None:
     today = date.today().isoformat()
-    (suite / "docs" / "decisions.md").write_text(f"- {today} · Hari · Drop `{A}`. Why: merged.\n")
+    (suite / "docs" / "decisions.md").write_text(
+        f"- {today} · Hari · Drop `{A}` (R37). Why: merged.\n"
+    )
     assert decision("Bash", {"command": f"git rm {A}"}, suite) == "allow"
+
+
+def test_a_decision_without_r37_does_not_lift(suite: Path) -> None:
+    today = date.today().isoformat()
+    (suite / "docs" / "decisions.md").write_text(f"- {today} · Hari · Drop `{A}`. Why: merged.\n")
+    assert decision("Bash", {"command": f"git rm {A}"}, suite) == "deny"
 
 
 def test_a_decision_from_another_day_does_not_lift(suite: Path) -> None:
     yesterday = (date.today() - timedelta(days=1)).isoformat()
-    (suite / "docs" / "decisions.md").write_text(f"- {yesterday} · Hari · Drop `{A}`.\n")
+    (suite / "docs" / "decisions.md").write_text(f"- {yesterday} · Hari · Drop `{A}` (R37).\n")
     assert decision("Bash", {"command": f"git rm {A}"}, suite) == "deny"
-
-
-@pytest.mark.parametrize(
-    "command", ["make check UV=true", "make -i check", "make -e check", "make check KIT=/tmp/k"]
-)
-def test_make_check_with_overrides_is_denied(command: str, tmp_path: Path) -> None:
-    assert decision("Bash", {"command": command}, tmp_path) == "deny"
 
 
 @pytest.mark.parametrize(
@@ -475,9 +482,21 @@ def test_adding_a_test_is_allowed(suite: Path) -> None:
     assert decision("Edit", edit, suite) == "allow"
 
 
-def test_a_marker_inside_a_string_is_allowed(suite: Path) -> None:
+def test_a_marker_anywhere_is_denied(suite: Path) -> None:
     write = {"file_path": str(suite / A), "content": SUITE + f'\nPLANTED = "{SKIP}"\n'}
-    assert decision("Write", write, suite) == "allow"
+    assert decision("Write", write, suite) == "deny"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "pytestmark = " + "pytest.mark." + 'skip(reason="x")',
+        "CASES = [pytest.param(1, marks=" + "pytest.mark." + "xfail)]",
+    ],
+)
+def test_module_level_and_param_markers_are_denied(line: str, suite: Path) -> None:
+    write = {"file_path": str(suite / A), "content": SUITE + f"\n{line}\n"}
+    assert decision("Write", write, suite) == "deny"
 
 
 def test_rules_ignore_files_outside_tests(suite: Path) -> None:

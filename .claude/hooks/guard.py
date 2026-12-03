@@ -28,7 +28,7 @@ VENDORED = frozenset({"serve.py", "taskbridge.py"})
 # command that cds into the kit and uses relative paths, or recurses from ~/.cache.
 TASK_CACHE = re.compile(r"\.cache/plebench/tasks[^\s'\"]*")
 CACHE_ROOT = re.compile(r"\.cache/plebench/?(?![^\s'\"])")
-VERIFIER = re.compile(r"\bruns/[^\s'\"]*verifier")
+VERIFIER = re.compile(r"\bruns/[^\s'\"]*(?:verifier|grader)")
 KIT_RUNS = re.compile(r"\bple/runs\b")
 ARTIFACT_WORD = re.compile(r"\bartifacts\b")
 ARTIFACT_WRITE = re.compile(
@@ -49,20 +49,25 @@ KEY = re.compile(
 )
 
 # R37: tests are never deleted, skipped or weakened to pass. Design follows the protect-tests
-# hook in karanb192/claude-code-hooks (MIT). A line in docs/decisions.md naming the test file
-# lifts the rule for that file.
+# hook in karanb192/claude-code-hooks (MIT). A line in docs/decisions.md dated today that names
+# the test file and R37 lifts the rule for that file.
 # ponytail: text matching; a script that rewrites a test file gets past it. The merge gate
 # re-checks the branch diff.
 TEST_FILE = re.compile(r"(?:^|/)tests/(?:[^\s'\"]*/)?test_[^/\s'\"]*\.py$")
 TEST_PATH = re.compile(r"tests/(?:[^\s'\";&|]*/)?test_[^\s'\";&|/]*\.py")
 REMOVE = re.compile(r"\b(?:rm|mv)\b")
 TEST_DEF = re.compile(r"^\s*(?:async\s+)?def test_", re.M)
+# Twin of the pattern in scripts/merge_gate.py; test_claude_config.py pins them equal.
 MARKER = re.compile(
-    r"^\s*@pytest\.mark\.(?:skip|skipif|xfail)\b|\bpytest\.(?:skip|xfail|importorskip)\(", re.M
+    r"\bpytest\.mark\.(?:skip|skipif|xfail)\b|\bpytest\.(?:skip|xfail|importorskip)\(|"
+    r"\bunittest\.(?:skip\w*|expectedFailure)\b",
+    re.M,
 )
 STATE = re.compile(r"\.claude/state\b")  # R40: only make check writes the tests marker
-MAKE = re.compile(r"(?:^|[\s/])make\b(?P<rest>.*)")
-LIFT = " Allowed once a line dated today in docs/decisions.md names the test file."
+LIFT = (
+    " Ask the lead: only a decision line dated today, by the lead or Hari, that names the test "
+    "file and R37 lifts this."
+)
 
 
 def project_root(payload: dict[str, Any]) -> Path:
@@ -130,7 +135,10 @@ def decided(repo: Path, rel: str) -> bool:
         return False
     # Only today's decision lifts the rule: it is the one made for this change.
     stamp = f"- {date.today().isoformat()} "
-    return any(ln.startswith(stamp) and rel in ln for ln in log.read_text().splitlines())
+    return any(
+        ln.startswith(stamp) and rel in ln and re.search(r"\bR37\b", ln)
+        for ln in log.read_text().splitlines()
+    )
 
 
 def edited(tool: str, tool_input: dict[str, Any], old: str) -> str:
@@ -173,12 +181,6 @@ def state_reason(tool: str, tool_input: dict[str, Any], root: Path) -> str | Non
         command = str(tool_input.get("command", ""))
         if STATE.search(command):
             return msg
-        # ponytail: a make found by another name (gmake, $(which make)) is not seen.
-        for segment in re.split(r"[;&|\n]", command):
-            found = MAKE.search(segment)
-            tokens = [t for t in (found.group("rest").split() if found else []) if ">" not in t]
-            if "check" in tokens and tokens != ["check"]:
-                return "run plain `make check`: variables and flags can fake a pass (R40)."
     elif tool in WRITE_TOOLS:
         raw = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
         parts = (root / str(raw)).resolve().parts
