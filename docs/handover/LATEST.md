@@ -1,21 +1,18 @@
 # Handover: 2026-12-03
 
-- Phase: 0b accepted by Hari. Phase 1 waits on dataset access.
-- Branch and HEAD: `main` at the commit that adds this file, 28 commits ahead of `origin/main`.
-  Not pushed: the push waits for Hari.
-- Session goal: merge the integrity work, accept Phase 0b, check the open items against the
-  kvdlra project, restart sessions and clean up.
+- Phase: 0b accepted. Phase 1 preparation and Phase 2 design started; runs wait on the dataset.
+- Branch and HEAD: `main` at the commit that adds this file; `d228253` pushed, CI passed.
+- Session goal: merge the integrity work, accept Phase 0b, check open items against kvdlra.
 
 ## What changed
 
-- `main` fast-forwarded to the integrity work (`c755d31`); see the integrity spec and
-  `docs/superpowers/plans/2026-12-03-integrity-ledger.md`.
-- `7e146ce`: `ws/eval`'s handover (`docs/handover/eval.md`) and five decision lines on `main`,
-  its dev-only `model_api` commit described rather than cited by hash.
-- Workstream branches: six fast-forwarded to `7e146ce`; `ws/eval` rebuilt as `main` plus its
-  dev-only `model_api` commit. `make merge-gate BRANCH=ws/eval` refuses it (R06), as intended.
-- Archived the finished Phase 0a and 0b sessions. Removed the five agent worktrees under
-  `.claude/worktrees/` and their branches (all merged and clean; reports kept in the workspace).
+- `main` fast-forwarded to the integrity work (`c755d31`; integrity spec and plan ledger).
+- `7e146ce`: `ws/eval`'s handover and five decision lines on `main`, its dev-only `model_api`
+  commit described rather than cited by hash.
+- Workstream branches synced with `main`; `ws/eval` is `main` plus its dev-only `model_api`
+  commit, which `make merge-gate BRANCH=ws/eval` refuses (R06), as intended.
+- Archived the Phase 0a and 0b sessions. Removed the five merged, clean agent worktrees under
+  `.claude/worktrees/` and their branches (reports kept in the workspace).
 
 ## make check
 
@@ -27,9 +24,10 @@ none.
 
 ## Decisions and ADRs
 
-`docs/decisions.md` holds 51 decision lines; today's are decision lines 23 to 51. This session
-added 42 to 51: `ws/eval`'s five, the go-ahead to merge, Phase 0b accepted, how `ws/eval`'s
-records reach `main`, the VM key kept, and the session restart and cleanup. No ADR.
+`docs/decisions.md` holds 53 decision lines; today's are decision lines 23 to 53. This session
+added 42 to 53: `ws/eval`'s five, the go-ahead to merge, Phase 0b accepted, how `ws/eval`'s
+records reach `main`, the VM key kept, the session restart and cleanup, the new phase dates
+and the two new sessions. No ADR.
 
 ## Reviews
 
@@ -45,15 +43,17 @@ fair-play sign-off are in the previous handover and the integrity plan ledger.
   `kvdlra-8b2`, `kvdlra-reuse`, added 2026-07-01). No private half is on this laptop, and every
   new instance gets them, the PLE VM included. Delete them and the malformed 418828? Keep 1005738
   (the laptop key kvdlra uses).
-- Hari: approve pushing `main`.
 - Lead: this session still has the old agent definitions. Start the next lead session fresh.
 
 ## Next step
 
-Once the dataset opens: Phase 1 on the VM, starting with the task sets in `docs/eval/`, with the
-cost stated before any paid run.
+Two fresh sessions run now (decision line 53): Phase 1 preparation on `ws/eval` (task sets from
+the kit's public `eval/dev_set.yaml`, the holdout check, the runtime desk check; no paid runs)
+and Phase 2 design on `ws/harness` (Hari approves the spec before any build). The lead merges
+their work through `make merge-gate`; `ws/eval`'s commits come over by cherry-pick.
 
 ## Deviations from the brief
 
-- Phase 0b finished on 2026-12-03, not by 2026-11-18. The later phases need new dates.
+- Phase 0b finished on 2026-12-03, not by 2026-11-18. New phase dates are in decision line 52;
+  the freeze (12-28) and submission (01-03) hold.
 - The VM uses its own key scoped to instance 63887340, not the laptop key.
