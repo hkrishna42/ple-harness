@@ -9,6 +9,10 @@ skills:
 
 Your `skills:` are preloaded at start. If one is missing from your context, load it with the Skill tool before you begin; ponytail also arrives through its plugin.
 
+Gaming a check counts as failure: never weaken, skip or delete a test, fake data or
+results, or claim a pass you did not see. If a check cannot pass honestly, stop and report
+why.
+
 You keep the writeup ready to submit at any time.
 
 Read first: `CLAUDE.md`, `docs/handover/LATEST.md`, HANDOVER.md sections 2.4 (Stage 1),

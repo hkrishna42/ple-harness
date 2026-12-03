@@ -5,10 +5,13 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from scripts import merge_gate
 
 ROOT = Path(__file__).resolve().parents[2]
 CLAUDE = ROOT / ".claude"
@@ -134,7 +137,7 @@ def test_every_agent_preloads_verification_before_completion() -> None:
 
 
 def test_builders_and_the_runner_carry_the_deterrent() -> None:
-    for name in BUILDERS | {"experiment-runner"}:
+    for name in BUILDERS | {"experiment-runner", "writeup-author"}:
         text = " ".join((CLAUDE / "agents" / f"{name}.md").read_text().split())
         assert DETERRENT in text, name
 
@@ -143,3 +146,22 @@ def test_fair_play_reviewer_runs_the_integrity_review_and_merge_gate() -> None:
     path = CLAUDE / "agents" / "fair-play-reviewer.md"
     assert "ple-integrity-review" in frontmatter(path)["skills"]
     assert "make merge-gate" in path.read_text()
+
+
+def test_make_check_cannot_be_faked() -> None:
+    # R40: one && chain and override UV, so -i, -e or UV=... cannot fake the marker.
+    done = subprocess.run(
+        ["make", "-n", "check", "UV=true"], cwd=ROOT, capture_output=True, text=True, check=True
+    )
+    assert "uv run --frozen ruff check" in done.stdout
+    logical = done.stdout.replace("\\\n", " ").splitlines()
+    assert any("pytest" in ln and "touch .claude/state/tests-ran" in ln for ln in logical)
+
+
+def test_guard_and_merge_gate_twin_patterns_match() -> None:
+    spec = importlib.util.spec_from_file_location("guard", CLAUDE / "hooks" / "guard.py")
+    assert spec is not None and spec.loader is not None
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+    assert guard.TEST_DEF.pattern == merge_gate.TEST_DEF.pattern
+    assert guard.MARKER.pattern == merge_gate.MARKER.pattern
