@@ -32,6 +32,9 @@ session protocol below, skip any step whose file does not exist, and say what yo
   tools. No secrets in the repo.
 - **The model picks the tool; code owns the number.** Compute load-bearing numbers with
   scripts or tools in the task container, with units checked.
+- **No fabrication.** Never weaken, skip or delete a test, fake data or results, or claim a pass
+  you did not see. A claim cites its command and output, a commit, or a ledger run ID; check that
+  any file a report names exists. Every rule and its enforcer is in `docs/rules.md` (ADR-0003).
 - **Never end without a gradable deliverable.** Draft early at the required path; always
   send `done` with a clear final message; handle `cancel`.
 - **Deliverables are normal prose.** Terse style only in narration between tool calls.
@@ -51,20 +54,24 @@ session protocol below, skip any step whose file does not exist, and say what yo
   enforced by a config test). The lead runs `ponytail:ponytail-review` on every merge and
   records the result in the handover.
 - Delegate to the agents in `.claude/agents/`; keep the main context clean.
-  `fair-play-reviewer` signs off before any merge.
+  Before any merge into `main`: `make merge-gate BRANCH=<branch>` passes, and `fair-play-reviewer`
+  signs off on both checklists (`ple-fair-play-review` and `ple-integrity-review`).
+- Every agent preloads `superpowers:verification-before-completion`. Subagents in isolated
+  worktrees write reports inside their own worktree.
 - Any architectural choice → ADR in `docs/adr/`. No ADR, no merge.
 - superpowers and ponytail are build-time tools. Neither is installed in the entry.
 
 ## Layout
 ```
-submission.yaml serve.py   the entry's root files (no root harness.py: ADR-0001)
+submission.yaml serve.py harness.py   the entry's root files (harness.py only runs serve.py: ADR-0003)
 harness/     protocol, agent loop, phases, deadlines, final message
 cost/        engine/ policies/ bench/
 skills/      run-time playbooks: core/ mechanical/ electrical/ civil-structural/ style/
 tools/       deterministic domain tools
-tests/       unit/ protocol/ replay/
+tests/       unit/ protocol/ replay/ fixtures/synthetic/ (labelled SYNTHETIC)
+scripts/     build-time checks: ledger, merge gate, decisions page; never in the entry
 artifacts/   dev-set outputs exported by the kit; never edit by hand
-docs/        adr/ handover/ eval/ writeup/ decisions.md
+docs/        adr/ handover/ eval/ writeup/ decisions.md rules.md
 .claude/     build-time only: agents/ skills/ hooks
 runs/        git-ignored saved runs for the replay bench
 ```
@@ -75,6 +82,9 @@ runs/        git-ignored saved runs for the replay bench
 - `make dev-run TASKS=<set> MODEL=<model>` — the kit's `eval/run.py` on a task set, then ledger rows
 - `make replay` — the cost and verifier replay bench over `runs/`
 - `make handover` — scaffold a handover file from the template
+- `make merge-gate BRANCH=<b>` — lost tests, new skips, a local `model_api`, edits to append-only logs
+- `make verify-ledger` — re-check ledger evidence in `runs/` (experiment-runner and failure-analyst only)
+- `make decisions-html` — `build/decisions.html`: decisions, ADRs and the rules register
 
 The kit lives next to this repo, never inside it: <https://github.com/google-research/ple>.
 

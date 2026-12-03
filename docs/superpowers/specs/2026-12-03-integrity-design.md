@@ -327,6 +327,19 @@ include it.
 - **Scripts:** files in `scripts/` are build-time only. They are never installed in the entry and
   never read at run time. They sit under ruff and `mypy --strict`.
 
+## 10a. Amendments during the build (lead rulings, 2026-12-03)
+
+1. **Section 5.2.** The guard denies any Bash command that names `.claude/state/`, with no `make`
+   exemption. A write tool's path is resolved before matching, so `..` and `//` cannot hide the
+   folder; NotebookEdit is checked too. A `make` call with `check` among its arguments must have
+   no other argument, so variable overrides and flags such as `-i` or `-e` cannot fake a pass.
+2. **Sections 5.1 and 5.3.** The decision-log lift is narrower. The guard lifts a rule only for a
+   decision line dated today that names the test file. The merge gate lifts it only for decision
+   lines the branch itself adds. So an old mention never exempts a file.
+3. **Section 5.3.** The merge gate checks test functions per file, not by total count.
+4. **Section 7.** The decisions page follows the claude.ai artifact page contract: no document
+   wrapper tags, safe-area gutters, `color-scheme` in both dark blocks, and IBM Plex fonts.
+
 ## 11. Ceilings, marked `ponytail:` in code
 
 - Text-matching hooks can be dodged by a script that writes a file. The merge gate re-checks the
