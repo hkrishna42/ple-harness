@@ -5,6 +5,7 @@
 __pycache__/
 *.pyc
 runs/
+.claude/worktrees/
 
 # ple-harness build-time state
 .worktrees/

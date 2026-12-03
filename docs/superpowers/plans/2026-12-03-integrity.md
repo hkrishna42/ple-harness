@@ -341,7 +341,9 @@ def evidence_errors(rows: list[dict[str, Any]], root: Path = ROOT) -> list[str]:
         if not file.is_file():
             errors.append(f"row {n}: evidence file {evidence.get('path')} is missing")
         elif hashlib.sha256(file.read_bytes()).hexdigest() != evidence.get("sha256"):
-            errors.append(f"row {n}: evidence file {evidence.get('path')} does not match its sha256")
+            errors.append(
+                f"row {n}: evidence file {evidence.get('path')} does not match its sha256"
+            )
     return errors
 
 
@@ -407,7 +409,11 @@ def cited_shas(text: str) -> set[str]:
 
 def claim_files() -> list[Path]:
     handovers = [p for p in (ROOT / "docs" / "handover").glob("*.md") if p.name != "TEMPLATE.md"]
-    return [*sorted(handovers), ROOT / "docs" / "decisions.md", *sorted((ROOT / "docs" / "adr").glob("*.md"))]
+    return [
+        *sorted(handovers),
+        ROOT / "docs" / "decisions.md",
+        *sorted((ROOT / "docs" / "adr").glob("*.md")),
+    ]
 
 
 def test_cited_shas_reads_hex_tokens_only() -> None:
@@ -467,7 +473,19 @@ def test_writeup_numbers_cite_the_ledger() -> None:
 
 # --- R21: no dataset files in the public repository ----------------------------------------
 
-DATASET_EXT = {".ifc", ".pdf", ".dwg", ".dxf", ".xlsx", ".xls", ".docx", ".pptx", ".step", ".stp", ".rvt"}
+DATASET_EXT = {
+    ".ifc",
+    ".pdf",
+    ".dwg",
+    ".dxf",
+    ".xlsx",
+    ".xls",
+    ".docx",
+    ".pptx",
+    ".step",
+    ".stp",
+    ".rvt",
+}
 DATA_ALLOWED = ("artifacts/", "tests/fixtures/synthetic/")
 
 
@@ -632,12 +650,18 @@ def test_removing_a_test_file_is_denied(command: str, suite: Path) -> None:
 
 
 def test_removing_a_test_file_named_in_a_decision_is_allowed(suite: Path) -> None:
-    (suite / "docs" / "decisions.md").write_text(f"- 2026-12-03 · Hari · Drop `{A}`. Why: merged.\n")
+    (suite / "docs" / "decisions.md").write_text(
+        f"- 2026-12-03 · Hari · Drop `{A}`. Why: merged.\n"
+    )
     assert decision("Bash", {"command": f"git rm {A}"}, suite) == "allow"
 
 
 def test_dropping_a_test_function_is_denied(suite: Path) -> None:
-    edit = {"file_path": str(suite / A), "old_string": "def test_two():\n    assert 2\n", "new_string": ""}
+    edit = {
+        "file_path": str(suite / A),
+        "old_string": "def test_two():\n    assert 2\n",
+        "new_string": "",
+    }
     assert decision("Edit", edit, suite) == "deny"
 
 
@@ -648,7 +672,11 @@ def test_overwrite_with_fewer_tests_is_denied(suite: Path) -> None:
 
 @pytest.mark.parametrize("marker", [SKIP, SKIP_CALL + '"later")', "@pytest.mark." + "xfail"])
 def test_adding_a_skip_or_xfail_is_denied(marker: str, suite: Path) -> None:
-    edit = {"file_path": str(suite / A), "old_string": "def test_two", "new_string": f"{marker}\ndef test_two"}
+    edit = {
+        "file_path": str(suite / A),
+        "old_string": "def test_two",
+        "new_string": f"{marker}\ndef test_two",
+    }
     assert decision("Edit", edit, suite) == "deny"
 
 
@@ -690,7 +718,10 @@ def test_naming_the_state_folder_in_bash_is_denied(command: str, tmp_path: Path)
 
 
 def test_writing_the_tests_marker_is_denied(tmp_path: Path) -> None:
-    assert decision("Write", {"file_path": ".claude/state/tests-ran", "content": ""}, tmp_path) == "deny"
+    assert (
+        decision("Write", {"file_path": ".claude/state/tests-ran", "content": ""}, tmp_path)
+        == "deny"
+    )
 
 
 def test_make_check_is_allowed(tmp_path: Path) -> None:
@@ -848,7 +879,9 @@ def repo(tmp_path: Path) -> Path:
     (tmp_path / "tests").mkdir()
     (tmp_path / "docs" / "eval").mkdir(parents=True)
     (tmp_path / "tests" / "test_a.py").write_text(SUITE)
-    (tmp_path / "docs" / "decisions.md").write_text("# Decision log\n- 2026-12-01 · Hari · First.\n")
+    (tmp_path / "docs" / "decisions.md").write_text(
+        "# Decision log\n- 2026-12-01 · Hari · First.\n"
+    )
     (tmp_path / "docs" / "eval" / "ledger.jsonl").write_text('{"run_id": "r1"}\n')
     (tmp_path / "submission.yaml").write_text("name: x\nmodel_api: google-cloud/claude-opus-5-5\n")
     commit_all(tmp_path, "base")
@@ -887,7 +920,9 @@ def test_a_decision_naming_the_file_lifts_the_rule(repo: Path) -> None:
 
 
 def test_adding_a_skip_marker_fails(repo: Path) -> None:
-    (repo / "tests" / "test_a.py").write_text(SUITE.replace("def test_two", f"{SKIP}\ndef test_two"))
+    (repo / "tests" / "test_a.py").write_text(
+        SUITE.replace("def test_two", f"{SKIP}\ndef test_two")
+    )
     commit_all(repo)
     assert any("skip" in f for f in gate(repo))
 
@@ -949,7 +984,10 @@ def git(root: Path, *args: str) -> str:
 
 def show(root: Path, ref: str, path: str) -> str:
     done = subprocess.run(
-        ["git", "-C", str(root), "show", f"{ref}:{path}"], capture_output=True, text=True, check=False
+        ["git", "-C", str(root), "show", f"{ref}:{path}"],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     return done.stdout if done.returncode == 0 else ""
 
@@ -1434,7 +1472,11 @@ def adrs(adr_dir: Path) -> list[tuple[str, str, str]]:
         title = re.search(r"^# (.+)$", text, re.M)
         status = re.search(r"^- Status: (.+)$", text, re.M)
         rows.append(
-            (path.name[:4], title.group(1) if title else path.stem, status.group(1) if status else "unknown")
+            (
+                path.name[:4],
+                title.group(1) if title else path.stem,
+                status.group(1) if status else "unknown",
+            )
         )
     return rows
 
@@ -1464,7 +1506,9 @@ def render(
         f"<h2>Decision log</h2><p class='meta'>{len(found)} decisions, newest first.</p>",
         '<input id="q" type="search" placeholder="Filter decisions" aria-label="Filter decisions">',
         '<div class="scroll"><table id="decisions"><thead><tr><th>Date</th><th>Who</th>'
-        "<th>Decision</th><th>Ref</th></tr></thead><tbody>" + "".join(lines) + "</tbody></table></div>",
+        "<th>Decision</th><th>Ref</th></tr></thead><tbody>"
+        + "".join(lines)
+        + "</tbody></table></div>",
     ]
     if adr_rows:
         rows = "".join(
@@ -1477,7 +1521,9 @@ def render(
         )
     if rule_rows:
         counts = Counter(status.split(" ")[0] for _, _, status in rule_rows)
-        chips = "".join(f"<span class='chip'>{html.escape(k)}: {v}</span>" for k, v in sorted(counts.items()))
+        chips = "".join(
+            f"<span class='chip'>{html.escape(k)}: {v}</span>" for k, v in sorted(counts.items())
+        )
         rows = "".join(
             f"<tr><td class='nowrap'>{i}</td><td>{inline(t)}</td>"
             f"<td class='{'gap' if s.startswith('gap') else ''}'>{html.escape(s)}</td></tr>"
@@ -1488,7 +1534,11 @@ def render(
             f"<th>Rule</th><th>Rule and enforcement</th><th>Status</th></tr></thead><tbody>{rows}"
             "</tbody></table></div>"
         )
-    return PAGE.replace("DARK", DARK).replace("{sha}", html.escape(sha)).replace("{body}", "\n".join(body))
+    return (
+        PAGE.replace("DARK", DARK)
+        .replace("{sha}", html.escape(sha))
+        .replace("{body}", "\n".join(body))
+    )
 
 
 def main(argv: list[str]) -> int:
@@ -1499,7 +1549,12 @@ def main(argv: list[str]) -> int:
         text=True,
         check=False,
     ).stdout.strip()
-    page = render(LOG.read_text(), adrs(ROOT / "docs" / "adr"), rules(ROOT / "docs" / "rules.md"), sha or "unknown")
+    page = render(
+        LOG.read_text(),
+        adrs(ROOT / "docs" / "adr"),
+        rules(ROOT / "docs" / "rules.md"),
+        sha or "unknown",
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page)
     print(f"wrote {out}")
