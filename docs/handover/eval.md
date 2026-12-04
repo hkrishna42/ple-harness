@@ -42,9 +42,9 @@ none (no merge). A grep of `harness/ cost/ skills/ tools/` for the 29 task IDs f
 ## Blockers (who must act)
 
 - Hari: dataset files still return 403 until the terms are accepted on Hugging Face.
-- Hari: ADR-0008's L1 to L3. Read the Kaggle Rules tab (B5, C6; the page needs JavaScript, so
-  no agent could fetch it) and ask the hosts whether an entry may install the proprietary
-  Claude Code CLI at build time and run it under their gateway key in Stage 2.
+- Hari: ADR-0008's L2 and L3. Ask the hosts whether an entry may install the proprietary
+  Claude Code CLI at build time and run it under their gateway key in Stage 2. (L1 is answered:
+  the lead read the Rules tab in a browser on 2026-12-04.)
 - Hari: L4, whether batch runs on the plan are "ordinary, individual usage". Until then, Option
   A spikes use API credits.
 

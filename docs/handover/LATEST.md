@@ -44,8 +44,8 @@ adopted with the unledgered cost dropped, the VM page). ADRs, all proposed: 0004
 
 - Hari: approve or change the Phase 2 spec (`docs/superpowers/specs/2026-12-04-phase-2-core-design.md`,
   "Rulings to check first"). No code under `harness/` until then.
-- Hari: ADR-0008's L1 to L3 (Kaggle Rules B5 and C6; ask the hosts about the Claude Code CLI)
-  and L4 (plan usage for batch runs).
+- Hari: ADR-0008's L2 and L3 (ask the hosts about the Claude Code CLI under their key) and L4
+  (plan usage for batch runs). L1 is answered: the lead read the Rules tab on 2026-12-04.
 - Hari: dataset files still return 403 for `hkrishna42`; accept the terms on Hugging Face.
 
 ## Next step

@@ -35,9 +35,12 @@ entry calls only its model's host (kit `docs/rules.md:67-70`). The kit expects t
 hold "a vendored agent" (`kit/README.md:16`), and its own `agy-gemini` sample downloads a
 closed-source CLI at build time (`sample_submissions/README.md:14`,
 `sample_submissions/agy-gemini/install.sh:19-27`). This shows the kit accepts the mechanism. It
-does not show that Anthropic's terms allow it. The Kaggle Rules page could not be fetched (it
-needs JavaScript), so the wording of B5 and C6 is **unverified** here. The rule IDs above come from
-`docs/rules.md`, which records a reading of the Rules on 2026-12-03.
+does not show that Anthropic's terms allow it. The lead read the Kaggle Rules tab in a browser on
+2026-12-04. B5a asks for Apache 2.0 or MIT for the harness code. B5b, C6c and B7a(ii) exempt
+generally commercially available software the entrant does not own, if the Sponsor can procure it
+for no more than a prize: no licence grant is needed for it, but a winner names it, how to procure
+it, and the parameters needed to replicate the run. B6b puts external tools and models under the
+Host's Reasonableness Standard on cost and access.
 
 - **(a) Shipping the CLI in the repository: not allowed.** Its licence grants no right to
   redistribute it. A copy would also sit under our Apache-2.0 `LICENSE`. The MIT Python SDK code
@@ -51,7 +54,7 @@ needs JavaScript), so the wording of B5 and C6 is **unverified** here. The rule 
   (`kit/README.md:167`), so it downloads the pinned version from npm. They would run Anthropic
   software under their own gateway key (`docs/models.md:62`), and Google pays for those runs
   (`HANDOVER.md` 2.4). Whether that needs their own acceptance of the Commercial Terms, and
-  whether it meets R28, is **unclear** (L1 to L3).
+  whether it meets R28, is **unclear** (L2 and L3; the Rules answer L1).
 
 The headless plan sign-in in `HANDOVER.md` 6. `claude setup-token` makes a one-year token for
 `CLAUDE_CODE_OAUTH_TOKEN`. That token ranks fifth among credentials, and in `-p` mode
@@ -77,7 +80,9 @@ So the plan route works only outside `eval/run.py`. Committed artifacts cannot c
 Unclear points and what would settle each:
 
 - **L1.** Do Kaggle Rules B5 and C6 let a winning entry depend on a proprietary, no-cost CLI that
-  is installed at build time? Hari reads the Rules tab and asks on the forum.
+  is installed at build time? Answered by the Rules tab (read 2026-12-04): yes under B5b, C6c and
+  B7a(ii), since the Sponsor can get the CLI at no cost, provided the writeup names it and how to
+  install it. Only the Host's B6b reasonableness check remains; a forum question would confirm it.
 - **L2.** Does the legal page's clause on products and services cover an entry that the hosts
   build and run with their own gateway key? Does that key count as the end user's own
   credential? A written answer from Anthropic (the legal page points to sales) or from the hosts
@@ -176,7 +181,7 @@ The spike must measure:
 7. Build time and bundle size; `kit check` with its MCP stage and `--cancel-test`.
 8. Tokens in the first model call (system prompt plus tool schemas), with tool search on and off.
 
-Adopting A also needs written answers to L1 to L3.
+Adopting A also needs written answers to L2 and L3 (the Rules tab answers L1).
 
 ## Alternatives considered
 
@@ -211,5 +216,5 @@ None: desk check, no runs. Sources:
 - Anthropic: the licence files and registry entries linked in point 1; code.claude.com pages
   legal-and-compliance, agent-sdk/overview, authentication, env-vars, cli-reference, headless,
   network-config, mcp and setup; anthropic.com/legal/commercial-terms.
-- Not fetched: https://www.kaggle.com/competitions/physical-engineerings-last-exam/rules (needs
-  JavaScript).
+- Kaggle Rules tab, read in a browser on 2026-12-04 (sections B5, B6, B7 and C6):
+  https://www.kaggle.com/competitions/physical-engineerings-last-exam/rules
