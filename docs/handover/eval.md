@@ -18,9 +18,7 @@ Commits, named by subject because the lead's cherry-pick to `main` changes their
   the holdout list from `docs/eval/task_sets.yaml`; tests in `tests/unit/test_evidence.py`
   (watched red first); R12's "Enforced by" text in `docs/rules.md`.
 - "docs(adr): ADR-0004 proposed, Option A runtime desk check; log Phase 1 prep rulings":
-  `docs/adr/0004-runtime-option-a-desk-check.md`, status proposed, every claim cited to a kit
-  line or a URL. The lead spot-checked 12 kit citations and the two load-bearing web claims;
-  all held.
+  ADR-0004, every claim cited; 12 kit citations and the two key web claims spot-checked, all held.
 
 ## make check
 
@@ -39,8 +37,7 @@ New: `docs/adr/0004-runtime-option-a-desk-check.md` (proposed).
 
 ## Reviews
 
-none (no merge). Before the cherry-pick: `make merge-gate`, ponytail-review, fair-play and
-integrity sign-off. A grep of `harness/ cost/ skills/ tools/` for the 29 task IDs found none.
+none (no merge). A grep of `harness/ cost/ skills/ tools/` for the 29 task IDs found none.
 
 ## Blockers (who must act)
 
