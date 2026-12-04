@@ -1,7 +1,7 @@
 # Handover: 2026-12-03
 
 - Phase: 0b accepted. Phase 1 preparation and Phase 2 design started; runs wait on the dataset.
-- Branch and HEAD: `main` at the commit that adds this file; `d228253` pushed, CI passed.
+- Branch and HEAD: `main` at the commit that adds this file; `42314b0` pushed, CI passed.
 - Session goal: merge the integrity work, accept Phase 0b, check open items against kvdlra.
 
 ## What changed
@@ -13,6 +13,7 @@
   commit, which `make merge-gate BRANCH=ws/eval` refuses (R06), as intended.
 - Archived the Phase 0a and 0b sessions. Removed the five merged, clean agent worktrees under
   `.claude/worktrees/` and their branches (reports kept in the workspace).
+- vast.ai: deleted account keys 1038840, 1039077, 1040053 (kvdlra's) and 418828; 1005738 remains.
 
 ## make check
 
@@ -24,10 +25,10 @@ none.
 
 ## Decisions and ADRs
 
-`docs/decisions.md` holds 53 decision lines; today's are decision lines 23 to 53. This session
-added 42 to 53: `ws/eval`'s five, the go-ahead to merge, Phase 0b accepted, how `ws/eval`'s
-records reach `main`, the VM key kept, the session restart and cleanup, the new phase dates
-and the two new sessions. No ADR.
+`docs/decisions.md` holds 54 decision lines; today's are decision lines 23 to 54. This session
+added 42 to 54: `ws/eval`'s five, the go-ahead to merge, Phase 0b accepted, how `ws/eval`'s
+records reach `main`, the VM key kept, the session restart and cleanup, the new phase dates,
+the two new sessions and the vast.ai key deletion. No ADR.
 
 ## Reviews
 
@@ -39,10 +40,8 @@ fair-play sign-off are in the previous handover and the integrity plan ledger.
 - Hari: dataset files still return 403 for HF user `hkrishna42` (token "orchapod", write role).
   kvdlra holds no Hugging Face token: it used ungated mirrors. Accept the terms on the dataset
   page while signed in as `hkrishna42`; a read token is then enough.
-- Hari: vast.ai account keys 1038840, 1039077 and 1040053 are kvdlra's (`kvdlra-8b`,
-  `kvdlra-8b2`, `kvdlra-reuse`, added 2026-07-01). No private half is on this laptop, and every
-  new instance gets them, the PLE VM included. Delete them and the malformed 418828? Keep 1005738
-  (the laptop key kvdlra uses).
+- experiment-runner, at the next VM start: remove kvdlra's three deleted keys from instance
+  63887340's `authorized_keys` (decision line 54); vast.ai can no longer detach them.
 - Lead: this session still has the old agent definitions. Start the next lead session fresh.
 
 ## Next step
