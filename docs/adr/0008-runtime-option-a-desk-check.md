@@ -1,4 +1,4 @@
-# ADR-0004: Run-time Option A (Claude Code CLI or Agent SDK), desk check
+# ADR-0008: Run-time Option A (Claude Code CLI or Agent SDK), desk check
 
 - Status: proposed
 - Date: 2026-12-03

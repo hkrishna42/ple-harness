@@ -18,7 +18,7 @@ Commits, named by subject because the lead's cherry-pick to `main` changes their
   the holdout list from `docs/eval/task_sets.yaml`; tests in `tests/unit/test_evidence.py`
   (watched red first); R12's "Enforced by" text in `docs/rules.md`.
 - "docs(adr): ADR-0004 proposed, Option A runtime desk check; log Phase 1 prep rulings":
-  ADR-0004, every claim cited; 12 kit citations and the two key web claims spot-checked, all held.
+  now ADR-0008 (lead renumbered), every claim cited; 12 kit citations and the two key web claims spot-checked, all held.
 
 ## make check
 
@@ -31,9 +31,9 @@ none.
 ## Decisions and ADRs
 
 Eight lines in `docs/decisions.md`: R12 wiring (required holdout argument), holdout rows from
-the freeze under any task set, ADR-0004's number, the task-set rule, the generated file and its
-test, the deferred no-signal skip, ADR-0004 staying proposed, and commits named by subject here.
-New: `docs/adr/0004-runtime-option-a-desk-check.md` (proposed).
+the freeze under any task set, ADR-0008's number, the task-set rule, the generated file and its
+test, the deferred no-signal skip, ADR-0008 staying proposed, and commits named by subject here.
+New: `docs/adr/0008-runtime-option-a-desk-check.md` (proposed).
 
 ## Reviews
 
@@ -42,7 +42,7 @@ none (no merge). A grep of `harness/ cost/ skills/ tools/` for the 29 task IDs f
 ## Blockers (who must act)
 
 - Hari: dataset files still return 403 until the terms are accepted on Hugging Face.
-- Hari: ADR-0004's L1 to L3. Read the Kaggle Rules tab (B5, C6; the page needs JavaScript, so
+- Hari: ADR-0008's L1 to L3. Read the Kaggle Rules tab (B5, C6; the page needs JavaScript, so
   no agent could fetch it) and ask the hosts whether an entry may install the proprietary
   Claude Code CLI at build time and run it under their gateway key in Stage 2.
 - Hari: L4, whether batch runs on the plan are "ordinary, individual usage". Until then, Option
@@ -55,6 +55,6 @@ When the dataset opens: `experiment-runner` runs `plan-verify` on the Opus subse
 
 ## Deviations from the brief
 
-- The desk check is ADR-0004, not ADR-0001 as `HANDOVER.md` 3.2 says: that number is taken.
+- The desk check is ADR-0008, not ADR-0001 as `HANDOVER.md` 3.2 says: that number is taken.
 - The Opus subset holds no rubric task: the rule puts check-graded tasks first, and every
   domain had enough of them.
