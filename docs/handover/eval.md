@@ -51,7 +51,7 @@ none (no merge). A grep of `harness/ cost/ skills/ tools/` for the 29 task IDs f
 ## Next step
 
 When the dataset opens: `experiment-runner` runs `plan-verify` on the Opus subset in
-`docs/eval/task_sets.yaml`, stating the cost first, and checks `reasoning_effort` on `anthropic/`.
+`docs/eval/task_sets.yaml` on the VM (`docs/eval/vm.md`), stating the cost first, and checks `reasoning_effort` on `anthropic/`.
 
 ## Deviations from the brief
 

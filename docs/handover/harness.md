@@ -10,10 +10,10 @@
   "Draft, awaiting Hari's approval"; rulings to check first at the top), ADR-0004 to ADR-0007
   (all proposed), 26 rulings in `docs/decisions.md`.
 - `a429ec3`: planning amendments to the spec, ADR-0004 and ADR-0006; 7 more rulings.
-- `df614f0`: plan `docs/superpowers/plans/2026-12-04-phase-2-core.md`, 12 tasks, marked
-  "blocked on spec approval". Its code came from a scratch prototype outside the repo, where
-  `make check KIT=/Users/hari/Desktop/ple` in a clone of `ws/harness` ended `238 passed`,
-  `make check: all green`. No code under `harness/`, `cost/` or `serve.py` on the branch.
+- `df614f0`: plan `docs/superpowers/plans/2026-12-04-phase-2-core.md`, 12 tasks, "blocked on
+  spec approval". Its code came from a scratch prototype in that session's temporary scratchpad
+  (`.../scratchpad/full`, not kept), where `make check` ended `238 passed`; the lead's reviewer
+  re-ran a copy on 2026-12-04 with the same result. No code under `harness/`, `cost/`, `serve.py`.
 - Shared notes folder: `harness-phase2-design-notes.md` gives `ws/eval` the Option A checklist
   (spec section 5) and the ADR numbers taken.
 
@@ -56,4 +56,4 @@ After Hari approves the spec, run the plan's Tasks 1 to 11 subagent-driven in th
 
 - The brainstorm ran without Hari: Claude asked and ruled, as the starting session instructed.
 - "Done when Hari has approved the spec" is not met: the spec is a committed draft.
-- The plan carries code proven in a scratch prototype, so its steps are verified, not guessed.
+- The plan's code ran green only as a whole, in the prototype; its single steps were not each run.

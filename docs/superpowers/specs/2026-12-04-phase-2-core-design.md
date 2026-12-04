@@ -479,7 +479,7 @@ rule ID.
   with tool outputs and a deliverable holding one planted number; the planted number, and only
   it, is flagged.
 - **Kit** (on the VM, by experiment-runner): `make kit-check` passes `smoke` and `mcp`.
-  Estimate: about $0.20 on the Opus line, from Phase 0b's $0.189 for the same stages.
+  Its cost estimate is stated before the run, as every paid run requires (ple-experiment-ledger).
 - **Ledger.** The core replaces plan-verify, so before it merges into `main` a tuning-task run
   must show no score loss against the Phase 1 baseline (R11).
 
