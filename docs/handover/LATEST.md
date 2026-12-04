@@ -1,23 +1,25 @@
-# Handover: 2026-12-03
+# Handover: 2026-12-04
 
-- Phase: 0b accepted. Phase 1 preparation and Phase 2 design started; runs wait on the dataset.
-- Branch and HEAD: `main` at the commit that adds this file; `42314b0` pushed, CI passed.
-- Session goal: merge the integrity work, accept Phase 0b, check open items against kvdlra.
+- Phase: 1 preparation done (no runs yet); Phase 2 design drafted, its build waits on Hari.
+- Branch and HEAD: `main` at the commit that adds this file, pushed after the merge below.
+- Session goal: merge both workstreams' first results into `main` while Hari is away.
 
 ## What changed
 
-- `main` fast-forwarded to the integrity work (`c755d31`; integrity spec and plan ledger).
-- `7e146ce`: `ws/eval`'s handover and five decision lines on `main`, its dev-only `model_api`
-  commit described rather than cited by hash.
-- Workstream branches synced with `main`; `ws/eval` is `main` plus its dev-only `model_api`
-  commit, which `make merge-gate BRANCH=ws/eval` refuses (R06), as intended.
-- Archived the Phase 0a and 0b sessions. Removed the five merged, clean agent worktrees under
-  `.claude/worktrees/` and their branches (reports kept in the workspace).
-- vast.ai: deleted account keys 1038840, 1039077, 1040053 (kvdlra's) and 418828; 1005738 remains.
+- vast.ai account keys 1038840, 1039077, 1040053 (kvdlra's) and 418828 deleted; 1005738 kept
+  (`53ef779`). The VM may still hold the three kvdlra keys: see `docs/eval/vm.md`.
+- Started two sessions from the briefs: Phase 1 preparation on `ws/eval`, Phase 2 design on
+  `ws/harness`. Both finished; their handovers are `docs/handover/eval.md` and `harness.md`.
+- Merged on `merge/phase1-2`, then fast-forwarded `main`:
+  - `33a7f22` merges `ws/harness`: draft spec, plan blocked on approval, ADR-0004 to 0007.
+  - `6a408f2` to `87a62f2` cherry-pick `ws/eval` without its dev-only `model_api` commit: task
+    sets in `docs/eval/task_sets.yaml`, R12 by task in `scripts/ledger.py`, the desk check ADR.
+  - `f2ab088` renumbers the desk check ADR-0008 (both branches had taken ADR-0004).
+  - `606372f` fixes the integrity review's findings and adds `docs/eval/vm.md`.
 
 ## make check
 
-Result: pass on `main` (184 passed, `kit validate` ok).
+Result: pass on `merge/phase1-2` at `606372f` (192 passed, `kit validate` ok).
 
 ## Ledger rows added
 
@@ -25,34 +27,34 @@ none.
 
 ## Decisions and ADRs
 
-`docs/decisions.md` holds 54 decision lines; today's are decision lines 23 to 54. This session
-added 42 to 54: `ws/eval`'s five, the go-ahead to merge, Phase 0b accepted, how `ws/eval`'s
-records reach `main`, the VM key kept, the session restart and cleanup, the new phase dates,
-the two new sessions and the vast.ai key deletion. No ADR.
+`docs/decisions.md` holds 98 decision lines. New on `main`: 54 (key deletion), 55 to 87 (Phase
+2's 33 rulings), 88 to 95 (Phase 1's 8), 96 to 98 (the lead: ADR-0008's number, R12's text
+adopted with the unledgered cost dropped, the VM page). ADRs, all proposed: 0004 task driver,
+0005 tool surface, 0006 container helper and ledger, 0007 decision trace, 0008 Option A desk
+check.
 
 ## Reviews
 
-The merge gate passed the integrity branch again before the fast-forward. Its ponytail-review and
-fair-play sign-off are in the previous handover and the integrity plan ledger.
+- Merge gate: `make merge-gate BRANCH=merge/phase1-2` passed at `f2ab088` and `606372f`.
+- `ponytail:ponytail-review` of `scripts/` and `tests/`: two nits, about 6 lines (`holdout_ids`'s
+  test-only `path` parameter; `render` rebuilds the task dict). Not fixed; no blocker.
+- fair-play-reviewer at `f2ab088`: SIGN-OFF; integrity BLOCK (ADR refs, an unledgered cost).
+  Fixed in `606372f`; re-check: SIGN-OFF, INTEGRITY OK. The R12 tests fail without the change.
 
 ## Blockers (who must act)
 
-- Hari: dataset files still return 403 for HF user `hkrishna42` (token "orchapod", write role).
-  kvdlra holds no Hugging Face token: it used ungated mirrors. Accept the terms on the dataset
-  page while signed in as `hkrishna42`; a read token is then enough.
-- experiment-runner, at the next VM start: remove kvdlra's three deleted keys from instance
-  63887340's `authorized_keys` (decision line 54); vast.ai can no longer detach them.
-- Lead: this session still has the old agent definitions. Start the next lead session fresh.
+- Hari: approve or change the Phase 2 spec (`docs/superpowers/specs/2026-12-04-phase-2-core-design.md`,
+  "Rulings to check first"). No code under `harness/` until then.
+- Hari: ADR-0008's L1 to L3 (Kaggle Rules B5 and C6; ask the hosts about the Claude Code CLI)
+  and L4 (plan usage for batch runs).
+- Hari: dataset files still return 403 for `hkrishna42`; accept the terms on Hugging Face.
 
 ## Next step
 
-Hari starts two sessions from the desktop app (decision line 53): one in `.worktrees/eval` for
-`docs/handover/briefs/phase-1-prep.md`, one in `.worktrees/harness` for
-`docs/handover/briefs/phase-2-design.md`. The lead merges their work through `make merge-gate`;
-`ws/eval`'s commits come over by cherry-pick.
+After Hari approves the spec, a session in `.worktrees/harness` runs the plan's Tasks 1 to 11
+subagent-driven. When the dataset opens, `experiment-runner` runs the Phase 1 baseline.
 
 ## Deviations from the brief
 
-- Phase 0b finished on 2026-12-03, not by 2026-11-18. New phase dates are in decision line 52;
-  the freeze (12-28) and submission (01-03) hold.
-- The VM uses its own key scoped to instance 63887340, not the laptop key.
+- The Phase 2 brainstorm ran without Hari: 33 rulings Hari may change.
+- Phase 1's desk check is ADR-0008, not ADR-0001 as `HANDOVER.md` 3.2 says.
