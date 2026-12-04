@@ -30,8 +30,7 @@ none.
 `docs/decisions.md` holds 98 decision lines. New on `main`: 54 (key deletion), 55 to 87 (Phase
 2's 33 rulings), 88 to 95 (Phase 1's 8), 96 to 98 (the lead: ADR-0008's number, R12's text
 adopted with the unledgered cost dropped, the VM page). ADRs, all proposed: 0004 task driver,
-0005 tool surface, 0006 container helper and ledger, 0007 decision trace, 0008 Option A desk
-check.
+0005 tool surface, 0006 container helper and ledger, 0007 decision trace, 0008 desk check.
 
 ## Reviews
 
