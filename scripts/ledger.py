@@ -20,7 +20,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "docs" / "eval" / "ledger.jsonl"
-FREEZE = date(2026, 12, 28)  # R12: holdout rows only from the code freeze on
+TASK_SETS_FILE = ROOT / "docs" / "eval" / "task_sets.yaml"
+FREEZE = date(2026, 12, 28)  # R12: no row names a holdout task before the code freeze
 TASK_SETS = frozenset({"holdout", "tuning", "opus-subset", "full"})
 OUTCOMES = frozenset({"done", "error", "timeout"})
 NUMBER = (int, float)
@@ -64,6 +65,12 @@ def dev_task_ids() -> set[str]:
     return {str(task["id"]) for task in data["tasks"]}
 
 
+def holdout_ids(path: Path = TASK_SETS_FILE) -> set[str]:
+    import yaml
+
+    return {str(task) for task in yaml.safe_load(path.read_text())["holdout"]}
+
+
 def commit_exists(sha: str, root: Path = ROOT) -> bool:
     done = subprocess.run(
         ["git", "-C", str(root), "cat-file", "-e", f"{sha}^{{commit}}"],
@@ -83,6 +90,7 @@ def row_errors(
     row: dict[str, Any],
     tasks: set[str],
     commit_exists: Callable[[str], bool],
+    holdout: set[str],
     today: date | None = None,
 ) -> list[str]:
     errors = [
@@ -113,8 +121,10 @@ def row_errors(
     else:
         if when > (today or date.today()):
             errors.append(f"date {row['date']} is in the future")
-        if row["task_set"] == "holdout" and when < FREEZE:
-            errors.append(f"R12: a holdout row dated before the {FREEZE} freeze")
+        if (row["task_set"] == "holdout" or row["task"] in holdout) and when < FREEZE:
+            errors.append(
+                f"R12: holdout task {row['task']} in a row dated before the {FREEZE} freeze"
+            )
     path, digest = row["evidence"].get("path"), row["evidence"].get("sha256")
     if not (
         isinstance(path, str)
@@ -135,12 +145,13 @@ def ledger_errors(
     rows: list[dict[str, Any]],
     tasks: set[str],
     commit_exists: Callable[[str], bool],
+    holdout: set[str],
     today: date | None = None,
 ) -> list[str]:
     errors: list[str] = []
     seen: set[tuple[object, object]] = set()
     for n, row in enumerate(rows, 1):
-        errors += [f"row {n}: {e}" for e in row_errors(row, tasks, commit_exists, today)]
+        errors += [f"row {n}: {e}" for e in row_errors(row, tasks, commit_exists, holdout, today)]
         key = (row.get("run_id"), row.get("task"))
         if key in seen:
             errors.append(f"row {n}: duplicate run_id and task {key}")

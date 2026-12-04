@@ -44,7 +44,9 @@ def good_row() -> dict[str, Any]:
 
 
 def row_errors(row: dict[str, Any], today: date | None = None) -> list[str]:
-    return ledger.row_errors(row, {"t1"}, lambda sha: sha == SHA, today or date(2026, 12, 3))
+    return ledger.row_errors(
+        row, {"t1", "h1"}, lambda sha: sha == SHA, {"h1"}, today or date(2026, 12, 3)
+    )
 
 
 def test_good_row_passes() -> None:
@@ -57,6 +59,7 @@ def test_good_row_passes() -> None:
         ({"git_sha": "b" * 40}, "git_sha"),
         ({"task": "made-up-task"}, "dev set"),
         ({"task_set": "holdout", "date": "2026-12-20"}, "R12"),
+        ({"task": "h1"}, "R12"),
         ({"task_set": "everything"}, "task_set"),
         ({"outcome": "great"}, "outcome"),
         ({"score": 1.5}, "score"),
@@ -76,12 +79,26 @@ def test_planted_bad_rows_fail(change: dict[str, Any], needle: str) -> None:
 
 
 def test_holdout_from_the_freeze_passes() -> None:
-    row = {**good_row(), "task_set": "holdout", "date": "2026-12-28"}
+    row = {**good_row(), "task_set": "holdout", "task": "h1", "date": "2026-12-28"}
+    assert row_errors(row, today=date(2026, 12, 29)) == []
+    row = {**good_row(), "task_set": "full", "task": "h1", "date": "2026-12-28"}
     assert row_errors(row, today=date(2026, 12, 29)) == []
 
 
+def test_holdout_ids_read_the_task_sets_file(tmp_path: Path) -> None:
+    sets = tmp_path / "task_sets.yaml"
+    sets.write_text("holdout:\n- h1  # Civil engineering, rubric\n- h2\ntuning:\n- t1\n")
+    assert ledger.holdout_ids(sets) == {"h1", "h2"}
+
+
+def test_real_holdout_is_ten_dev_tasks() -> None:
+    holdout = ledger.holdout_ids()
+    assert len(holdout) == 10
+    assert holdout <= ledger.dev_task_ids()
+
+
 def test_duplicate_run_and_task_fails() -> None:
-    errors = ledger.ledger_errors([good_row(), good_row()], {"t1"}, lambda sha: True)
+    errors = ledger.ledger_errors([good_row(), good_row()], {"t1"}, lambda sha: True, set())
     assert any("duplicate" in e for e in errors)
 
 
@@ -109,7 +126,12 @@ def test_commit_exists() -> None:
 def test_real_ledger_is_valid() -> None:
     rows = ledger.load()
     if rows:
-        assert ledger.ledger_errors(rows, ledger.dev_task_ids(), ledger.commit_exists) == []
+        assert (
+            ledger.ledger_errors(
+                rows, ledger.dev_task_ids(), ledger.commit_exists, ledger.holdout_ids()
+            )
+            == []
+        )
 
 
 # --- R34: commit references in claims exist ---------------------------------------------

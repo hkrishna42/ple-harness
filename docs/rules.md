@@ -19,7 +19,7 @@ Status: `auto` (a test, hook, make target or CI step), `kit` (`kit check` or `ki
 - **R09** Never end without a gradable deliverable; always send `done`; handle `cancel`. Source: brief 1.5; Kaggle Overview (ungraded tasks score 0). Enforced by: protocol tests. Status: gap (Phase 2)
 - **R10** Deliverables and the final message are normal professional prose. Source: brief 1.6. Enforced by: fair-play review item 7. Status: review
 - **R11** Only a measured gain gets merged, with ledger rows behind it. Source: brief 1.7. Enforced by: fair-play review item 9. Status: review
-- **R12** Holdout results stay unseen until the 2026-12-28 code freeze. Source: brief 1.8. Enforced by: ledger check in scripts/ledger.py (holdout rows only from the freeze; by-task check in Phase 1). Status: auto
+- **R12** Holdout results stay unseen until the 2026-12-28 code freeze. Source: brief 1.8. Enforced by: ledger check in scripts/ledger.py (no row names a task from the holdout list in docs/eval/task_sets.yaml, or the holdout task set, before the freeze). Status: auto
 - **R13** Cost never buys a score loss. Source: brief 1.9. Enforced by: integrity review item 5. Status: review
 - **R14** Code is Apache-2.0 with compatible dependencies; adapted MIT text is credited; no copyrighted code-table text. Source: Kaggle Rules B5 and C6; brief 1.10. Enforced by: fair-play review item 8. Status: review
 - **R15** Documentation and the writeup are licensed CC BY 4.0. Source: Kaggle Rules B5a. Enforced by: `tests/unit/test_rules_register.py`. Status: auto
