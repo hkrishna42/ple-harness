@@ -17,8 +17,9 @@ be the whole working directory. Which Python, if any, the task containers carry 
    `$HOME/.ple-harness/`), never under the working directory.
 2. One standard-library script, `harness/container/helper.py`, written in Python 3.8 syntax, is
    written into the task container at intake and run with `exec`. Its subcommands: `intake`
-   (inventory and index), `gate` (the self-check gate) and `procs` (process snapshot and
-   cleanup). A bash fallback covers a container with no `python3`.
+   (inventory and index), `gate` (the self-check gate) and `procs` (stopping the processes
+   whose environment carries the harness's per-task marker). Without `python3` a bash fallback
+   lists the files, and the gate and provenance stay off.
 3. The constraint ledger is one JSON file, `ledger.json`, with `deliverables` and
    `constraints`. Each constraint has an ID, a kind (`hard`, `soft` or `objective`), its text,
    its source file and page, a check command whose exit code 0 means pass, and an optional
@@ -28,7 +29,7 @@ be the whole working directory. Which Python, if any, the task containers carry 
    ends.
 5. Early draft: the worker writes a first version of every deliverable by 20% of the time. A
    deliverable still missing then gets one named re-prompt. The driver writes no binary stubs;
-   at finalize a missing `.md` or `.txt` deliverable receives the final message text, and the
+   at finalize a missing `.md` or `.txt` deliverable receives the worker's last summary, and the
    final message names anything still missing.
 
 ## Alternatives considered

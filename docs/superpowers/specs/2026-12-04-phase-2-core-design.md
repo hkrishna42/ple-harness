@@ -6,7 +6,8 @@
 - Scope: the parts of the Phase 2 harness that both runtime options need (brief
   `docs/handover/briefs/phase-2-design.md`)
 - ADRs: ADR-0004 to ADR-0007, all proposed
-- Decision lines: 26 rulings dated 2026-12-04, each marked "Claude (ruling), Hari may change it".
+- Decision lines: 33 rulings dated 2026-12-04 (26 from the brainstorm, 7 from planning), each
+  marked "Claude (ruling), Hari may change it".
   Hari was away; the brainstorm ran with Claude as the questioner (appendix A).
 
 ## Rulings to check first
@@ -27,8 +28,8 @@ These rulings move the design most if Hari changes them, so they are listed in t
 6. **The ledger and the gate** (ADR-0006). `ledger.json` is JSON. Each hard constraint carries a
    shell check whose exit code decides it. A waiver counts only after the work phase.
 7. **No binary stubs** (ADR-0006). The driver re-prompts for a missing deliverable instead of
-   writing empty docx, xlsx or pdf files. At finalize it writes the final message text into a
-   missing `.md` or `.txt` deliverable.
+   writing empty docx, xlsx or pdf files. At finalize it writes the worker's last summary into
+   a missing `.md` or `.txt` deliverable.
 8. **Log frames carry only the trace** (ADR-0007). No model text, tool arguments or tool output
    go to `log`. The plan-verify sample's `plan:`, verdict and tool-argument logs are removed.
 9. **Provenance by matching** (ADR-0007). Numbers are checked only in deliverables the model
@@ -125,11 +126,10 @@ after each tool result, as in plan-verify.
 ### 4.2 Phases
 
 1. **Intake** (no model). Probe the state directory (`/tmp/ple-harness`, else
-   `$HOME/.ple-harness`). Write `helper.py` there. Run `helper.py intake` and
-   `helper.py procs snapshot`. Connect the task's MCP servers (section 6.3). Take candidate
-   deliverable paths from the instruction: absolute paths, and relative paths that end in a
-   known deliverable extension. If `python3` is missing, the bash fallback lists files with
-   `find` and skips revision families.
+   `$HOME/.ple-harness`). Write `helper.py` there and run `helper.py intake`. Connect the task's
+   MCP servers (section 6.3). Take candidate deliverable paths from the instruction: absolute
+   paths, and relative paths that end in a known deliverable extension. If `python3` is missing,
+   the bash fallback lists files with `find`, and the gate and provenance stay off (section 11).
 2. **Plan**. The worker gets the instruction, `index.md`, the candidate paths and the MCP
    section. It is asked to read what it needs and write `ledger.json` (section 7.4). The driver
    validates it with `helper.py gate --validate`. An invalid or missing ledger gets one
@@ -141,16 +141,17 @@ after each tool result, as in plan-verify.
 4. **Work**. The worker completes the deliverables, computing every load-bearing number with a
    script or tool. It can call `run_checks` at any time; waivers do not count yet.
 5. **Gate, verify, fix**. At most two fix rounds, while a round can start 120 seconds before
-   the reserve. Each round runs the gate with waivers allowed, then provenance (section 8.5).
-   - If the gate fails or untraced numbers remain, the fix prompt carries the failing check IDs,
-     their exit codes and output tails, the missing deliverables and the untraced numbers.
-   - Otherwise a fresh verifier conversation checks the work. It answers `PASS` or a numbered
-     list of issues; issues become the fix prompt.
-   - The loop stops on a passing gate with `PASS`, or when no round can start.
-6. **Finalize** (no model, inside the reserve). Run the gate once more for the deliverable
-   list. Write the final message text into any declared `.md` or `.txt` deliverable that is
-   still missing. Run `helper.py procs stop`. Compose the final message, emit the `stop` event,
-   return.
+   the reserve. Each round runs the gate with waivers allowed, and provenance (section 8.5).
+   - If the gate fails, the fix prompt carries the failing check IDs with the end of their
+     output, the missing or malformed deliverables, and any untraced numbers.
+   - If it passes, a fresh verifier conversation checks the work, with the untraced numbers in
+     its input. It answers `PASS` or a numbered list of gaps; the gaps become the fix prompt.
+   - The loop stops at `PASS`, or when no round can start. Untraced numbers alone never block
+     the verifier, so a label or a citation that stays untraced cannot use up every round.
+6. **Finalize** (no model, inside the reserve). Write the worker's last summary into any
+   declared `.md` or `.txt` deliverable that is still missing. List the declared deliverables
+   with their sizes (`wc -c`). Run `helper.py procs <mark>` (section 4.5). Compose the final
+   message, emit the `stop` event, return.
 
 Each phase runs inside its own `try`. An exception emits a `policy` event naming the exception
 type and moves on to the next phase; finalize always runs.
@@ -158,7 +159,7 @@ type and moves on to the next phase; finalize always runs.
 ### 4.3 Final message
 
 The final message is the worker's last non-empty answer, followed by a short list the driver
-writes from the last gate run: each delivered path with its size, and a sentence naming any
+writes from the finalize listing: each delivered path with its size, and a sentence naming any
 declared deliverable that was not produced. If the worker never answered, one fixed sentence
 introduces the list. `session.final_message` holds the best version at all times: a
 provisional message after the plan (the planned paths), the latest worker answer with the path
@@ -176,20 +177,23 @@ list after every worker step, and the full message at finalize.
 
 ### 4.5 Processes
 
-`helper.py procs snapshot` records the PIDs running at intake. `procs stop` sends SIGTERM, then
-SIGKILL after 2 seconds, to processes of the task's user that are not in the snapshot and are
-not its own ancestors. Processes that were already running, such as task MCP servers, stay.
+Every `bash` tool command starts with `export PLE_HARNESS_MARK=<token>`, a random token per
+task. `helper.py procs <token>` sends SIGTERM, then SIGKILL after 2 seconds, to every process
+whose environment carries that marker, except itself and its ancestors. Processes the harness
+did not start, such as task MCP servers, never carry it. The kit's exporter uses the same kind of
+marker; like it, a process started with `env -i` escapes (section 11).
 
 ## 5. Runtime seam
 
 ```python
-async def start(session, role: str, system: str, tools: list[Tool]) -> Conversation: ...
+async def start(ctx: Ctx, system: str, tools: list[Tool]) -> Conversation: ...
 
 
 class Conversation:
     async def ask(self, prompt: str, until: float) -> str: ...
 ```
 
+- `ctx` carries the session, the clock and the trace; the tool list sets what a role may do.
 - `until` is the time left, in seconds, at which `ask` must have returned. It returns the
   model's answer, or the text it has so far when time runs out; `''` when there is none.
 - `ask` reports one `usage` frame per model call. It sends every tool call through
@@ -270,7 +274,6 @@ custom-openai, while `mcp_call` runs one. Results are formatted as custom-openai
   ledger.json              written by the worker in the plan phase
   checks/                  suggested place for the worker's check scripts
   gate.json                the last gate result
-  procs.json               the process snapshot
 ```
 
 Nothing here is a deliverable, and the driver never writes under the working directory except
@@ -285,7 +288,7 @@ prints one line of JSON and exits 0, or 1 for a failed gate, or 2 for bad input.
 |---|---|---|
 | `intake <workdir> <state>` | `index.json`, `index.md` | file count, bytes, families, Python version |
 | `gate <state> [--waivers] [--validate]` | `gate.json` (not with `--validate`) | pass, failed IDs, missing paths, ledger errors, failing output tails (8,000 characters in all) |
-| `procs snapshot <state>` / `procs stop <state>` | `procs.json` | PIDs recorded or stopped |
+| `procs <mark>` | nothing | PIDs stopped |
 
 ### 7.3 Index
 
@@ -299,9 +302,10 @@ a date such as `2026-05-01`, or the words draft, final, old or superseded. The n
 is marked by revision letter or number, then date, then modification time; the others are
 marked "possibly superseded". This is a hint for the model, never a decision.
 
-`index.md` is what the model reads, capped at 8,000 characters: counts by kind, the folder
-tree with file counts and sizes (deep folders collapsed), the revision families, and the
-candidate deliverable paths the driver passes in.
+`index.md` is what the model reads, capped at 8,000 characters: a one-line total, the
+revision families, the candidate deliverable paths the driver passes in (each marked as
+existing or missing), then the files (relative path, bytes, kind) until the cap, and a count
+of the rest.
 
 ### 7.4 Constraint ledger
 
@@ -396,8 +400,10 @@ TRACE {"t":3021.0,"phase":"gate","kind":"check","choice":"provenance","reason":"
   slot has a space, whose `choice` breaks its pattern, or whose `paths` hold a path the harness
   has not seen. A rejected event is replaced by a `policy` event, `trace:rejected`.
 - Only `harness/trace.py` calls `session.log`; a unit test scans `harness/` to keep it so.
-  Status lines, such as a model call being retried, are templates too.
-- A provenance event over 20,000 characters is split, at most 200 numbers each.
+  Status lines, such as a model call being retried, are `policy` events built from templates.
+- A number's `unit` may hold unit symbols (`%`, `°`, `·`, `µ`, `Ω`), at most 12 characters.
+- A provenance event is split so that each carries at most 200 numbers, which keeps a frame
+  well under taskbridge's 20,000-character `log` limit.
 
 ### 8.3 Transport
 
@@ -457,7 +463,8 @@ rule ID.
   error results, write hashes); `test_mcp.py` (direct and catalog modes against a fake server,
   `mcp_find` scoring); `test_loop.py` (`retry`: a 400 is never retried unchanged); and
   `test_helper.py` (runs `helper.py` on temporary folders, parses it as Python 3.8, runs each
-  format check).
+  format check, stops only marked processes); `test_driver.py` (candidate paths, the final
+  message, the verdict); and `test_extract_trace.py` (the build-time extractor).
 - **Protocol** (`tests/protocol/`): a fake evaluator speaks the WebSocket protocol, runs `exec`
   with `bash -c` in a temporary folder, serves `read_file`, `write_file` and `http` (a fake MCP
   server), and can send `cancel`. A scripted runtime replaces the model. Scenarios:
@@ -465,9 +472,9 @@ rule ID.
   - a cancel mid-step gets `done` within 3 seconds, with a non-empty final message;
   - an exception in every phase still ends in `done` and never `error`;
   - a deliverable missing after the draft gets one re-prompt;
-  - a missing `.md` deliverable at finalize receives the final message;
+  - a missing `.md` deliverable at finalize receives the worker's last summary;
   - catalog-mode MCP calls reach the fake server through `http`;
-  - no request goes out after cancel, and no frame is malformed.
+  - no request goes out after cancel. (taskbridge validates every frame before it sends it.)
 - **Replay** (`tests/replay/`): a synthetic, labelled fixture under `tests/fixtures/synthetic/`
   with tool outputs and a deliverable holding one planted number; the planted number, and only
   it, is flagged.
@@ -490,8 +497,11 @@ Each is marked with a `ponytail:` comment where it lives in code.
 - YAML deliverables are checked as UTF-8 text only (no YAML parser in the standard library).
 - Revision families come from name patterns only; documents that state their revision only
   inside are not grouped.
-- The bash fallback for a container with no `python3` has no families and checks deliverables
-  only for existence and size.
+- The bash fallback for a container with no `python3` has no families, no gate and no
+  provenance; deliverables are checked only for existence and size.
+- `edit_file` keeps a file model-typed only if the model wrote it with `write_file` first; an
+  edit to a script's file leaves its numbers to the verifier.
+- A process started with `env -i` loses the cleanup marker and is not stopped.
 - `taskbridge.py` (kit code) prints exception messages to standard error, which the kit keeps
   as `serve.log`.
 

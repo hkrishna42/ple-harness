@@ -16,7 +16,7 @@ draft, the self-check gate, verify rounds, a final message, `done` and `cancel`.
 1. A task driver (`harness/driver.py`) owns the phases (intake, plan, draft, work, gate, verify,
    fix, finalize), their deadlines, the early-draft check, the gate, verify rounds, the final
    message, process cleanup and `cancel`.
-2. The runtime supplies only a conversation: `start(role, system, tools)` returns an object
+2. The runtime supplies only a conversation: `start(ctx, system, tools)` returns an object
    whose `ask(prompt, until)` returns the model's answer and stops by the `until` deadline.
    No abstract base class until a second implementation exists.
 3. One worker conversation is steered through the phases by driver prompts. Each verify round is
