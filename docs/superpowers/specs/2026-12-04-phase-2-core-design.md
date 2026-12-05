@@ -1,11 +1,11 @@
 # Phase 2 core harness: design
 
-- Status: Draft, awaiting Hari's approval
+- Status: Approved by Hari on 2026-12-05, as written (decision line 100)
 - Date: 2026-12-04
 - Workstream: `ws/harness`
 - Scope: the parts of the Phase 2 harness that both runtime options need (brief
   `docs/handover/briefs/phase-2-design.md`)
-- ADRs: ADR-0004 to ADR-0007, all proposed
+- ADRs: ADR-0004 to ADR-0007, accepted 2026-12-05
 - Decision lines: 33 rulings dated 2026-12-04 (26 from the brainstorm, 7 from planning), each
   marked "Claude (ruling), Hari may change it".
   Hari was away; the brainstorm ran with Claude as the questioner (appendix A).

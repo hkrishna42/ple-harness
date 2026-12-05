@@ -1,6 +1,6 @@
 # ADR-0005: One tool table for both runtimes, and task MCP through it
 
-- Status: proposed
+- Status: accepted (Hari approved the Phase 2 spec on 2026-12-05)
 - Date: 2026-12-04
 
 ## Context

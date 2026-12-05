@@ -1,6 +1,6 @@
 # ADR-0007: Run-time decision trace and number provenance
 
-- Status: proposed
+- Status: accepted (Hari approved the Phase 2 spec on 2026-12-05)
 - Date: 2026-12-04
 
 ## Context
