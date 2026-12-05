@@ -54,7 +54,7 @@ Host's Reasonableness Standard on cost and access.
   (`kit/README.md:167`), so it downloads the pinned version from npm. They would run Anthropic
   software under their own gateway key (`docs/models.md:62`), and Google pays for those runs
   (`HANDOVER.md` 2.4). Whether that needs their own acceptance of the Commercial Terms, and
-  whether it meets R28, is **unclear** (L2 and L3; the Rules answer L1).
+  whether it meets R28, is **unclear** (L2; the competition pages answer L1 and most of L3).
 
 The headless plan sign-in in `HANDOVER.md` 6. `claude setup-token` makes a one-year token for
 `CLAUDE_CODE_OAUTH_TOKEN`. That token ranks fifth among credentials, and in `-p` mode
@@ -86,11 +86,27 @@ Unclear points and what would settle each:
 - **L2.** Does the legal page's clause on products and services cover an entry that the hosts
   build and run with their own gateway key? Does that key count as the end user's own
   credential? A written answer from Anthropic (the legal page points to sales) or from the hosts
-  would settle it.
+  would settle it. The competition pages do not answer it (read in full on 2026-12-05), but the
+  Rules put the risk on the entrant. Under C9b the Sponsor may disqualify a winner, or give one
+  week to resolve licence conflicts and remove software that breaks the software restrictions.
+  Under C14a the entrant warrants that the entry infringes no third party's rights, and C14b
+  makes the entrant indemnify the Sponsor. The hosts' contact on ple-bench.com is
+  ple-bench@google.com.
 - **L3.** Do the hosts accept running Anthropic software under the Commercial Terms in Stage 2?
-  The hosts' answer on the forum would settle it.
-- **L4.** Are batch benchmark runs on Hari's plan "ordinary, individual usage"? Anthropic support
-  would settle it. Until then, use API credits.
+  Mostly answered on 2026-12-05. B6b makes external models and tools acceptable unless the Host
+  prohibits them, subject to the Reasonableness Standard, which counts the cost of a software
+  licence. The CLI costs nothing to obtain, and in Stage 2 Google supplies the model key at no
+  cost to the entrant (Overview). No prohibition appears in the Rules, the Overview, or
+  ple-bench.com's competition, guide and agents pages. The Overview's "How to Submit" says to
+  start from the kit samples, one of which (`agy-gemini`) installs a closed-source CLI at build
+  time, and the guide says to wrap an existing CLI agent with `taskbridge.py`. Still open:
+  whether Google, as the party running the CLI, accepts Anthropic's terms. That is L2.
+- **L4.** Are batch benchmark runs on Hari's plan "ordinary, individual usage"? The Kaggle side
+  is answered: the Overview allows local experiments and artifacts on a personal LLM
+  subscription or API key. The Anthropic side is not: Anthropic's terms decide it, and Anthropic
+  support would settle it. The kit's `ANTHROPIC_API_KEY` outranks the plan token in
+  `eval/run.py` (above), so the plan could serve only spikes outside the kit. Until then, use API
+  credits.
 
 ### 2. Fit with the serve container
 
@@ -181,7 +197,7 @@ The spike must measure:
 7. Build time and bundle size; `kit check` with its MCP stage and `--cancel-test`.
 8. Tokens in the first model call (system prompt plus tool schemas), with tool search on and off.
 
-Adopting A also needs written answers to L2 and L3 (the Rules tab answers L1).
+Adopting A also needs a written answer to L2 (the competition pages answer L1 and most of L3).
 
 ## Alternatives considered
 
@@ -216,5 +232,9 @@ None: desk check, no runs. Sources:
 - Anthropic: the licence files and registry entries linked in point 1; code.claude.com pages
   legal-and-compliance, agent-sdk/overview, authentication, env-vars, cli-reference, headless,
   network-config, mcp and setup; anthropic.com/legal/commercial-terms.
-- Kaggle Rules tab, read in a browser on 2026-12-04 (sections B5, B6, B7 and C6):
+- Kaggle Rules tab, read in a browser on 2026-12-04 (sections B5, B6, B7 and C6), then in full
+  on 2026-12-05 (sections A, B and C1 to C18):
   https://www.kaggle.com/competitions/physical-engineerings-last-exam/rules
+- Kaggle Overview tab, which the Rules incorporate by reference (section A), and
+  ple-bench.com's `/competition`, `/competition/guide` and `/competition/agents`, read in a
+  browser on 2026-12-05.
